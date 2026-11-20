@@ -1,0 +1,156 @@
+# Architecture: feature-based modules
+
+## Core idea
+
+All domain code lives in `src/features/`. Each feature is a self-contained
+module (similar to a NestJS module). Code that is not domain-specific
+(page layout, header, sidebar) lives in `src/layout/`. Code that is needed
+everywhere and belongs to no domain lives in `src/shared/`.
+
+## Structure
+
+```
+src/
+  features/
+    auth/
+      components/
+      api/
+      lib/
+      hooks/
+      types.ts
+      index.ts          # public API of the feature
+    todo-list/
+      components/       # shared between todo-list sub-features
+      api/
+      lib/
+      todoListFilters/  # sub-feature
+        components/
+        lib/
+        index.ts
+      index.ts
+  layout/
+    Header/
+    Sidebar/
+  shared/
+    ui/                 # shadcn components
+    lib/                # generic utils (cn, formatters, ...)
+    api/                # http client, base config
+```
+
+## Where does new code go?
+
+1. Belongs to one domain (auth, todos, ...) → inside that feature.
+2. Pure UI composition of the page (header, layout, nav) → `src/layout/`.
+3. Generic, domain-free code (UI kit, utils, http client) → `src/shared/`.
+   `shared` must never import from `features` or `layout`.
+4. Inside a feature, use layers: `components/`, `api/`, `lib/`, `hooks/`.
+   Only create a layer folder when there is something to put in it.
+5. A distinct sub-area of a feature grows large → create a sub-feature
+   folder inside the parent (`todo-list/todoListFilters/`) with the same layer structure.
+   If it makes no sense without the parent, it is a sub-feature;
+   otherwise it is a new top-level feature.
+6. Code shared between sub-features goes UP to the parent feature's layers,
+   never sideways into a sibling sub-feature.
+7. Move code up only when a second consumer actually needs it, not in advance.
+
+## Pages / routes
+
+Pages are thin: they compose components from features and layout,
+and contain no business logic.
+
+### Public pages and the current user
+
+The site is public: the menu is for guests too. The header shows "Log in"
+to a guest and the user's name with "Выйти" to a signed-in user.
+
+- `AuthUserHydrator` (server, `@/features/auth/server`) wraps the
+  user-dependent part of the header. It calls `getCurrentUser()` and puts
+  the user, or `null` for a guest, into the React Query cache via
+  `HydrationBoundary`, so client `useQuery(AUTH_QUERIES.me())` (in
+  `AuthUserMenu`) gets it with no request. It never redirects and mounts
+  no session watcher: on public pages a guest and a 401 are normal.
+- It reads `cookies()`, so it renders inside its own `<Suspense>`; pass a
+  `fallback` of the same size as the content to avoid a layout shift.
+
+### Protected pages
+
+- `src/proxy.ts` redirects to `/login` when there is no session cookie, but
+  only for the paths listed in `PROTECTED_PATHS` (and everything under them).
+  Add a path there together with the page.
+  This is only an optimistic check: it does not know whether the session
+  is still valid.
+- The real check is on the server, in `@/features/auth/server`:
+  - `getCurrentUser()` asks the API (`/auth/me`, forwarding the cookie) and
+    returns `User | null`. It is wrapped in React `cache()`, so any number of
+    calls in one render make one request.
+  - `requireUser()` returns `User` or redirects to `/login`.
+  - Both read `cookies()`, so with `cacheComponents` they must run inside
+    `<Suspense>`.
+- `AuthGuard` (server) sits once in the layout of a route group, inside
+  `QueryProvider`, so every page in that group is covered. It calls
+  `requireUser()` (redirects to `/login` without a session), puts the user
+  into the React Query cache via `HydrationBoundary` (client
+  `useQuery(AUTH_QUERIES.me())` gets it with no request), and watches for a
+  session that disappears mid-use: a 401 from ANY query or mutation in the
+  protected area sends the user to `/login`. Feature code does not handle
+  401 itself. The watcher is mounted only inside `AuthGuard`, so expected
+  401s on guest pages (wrong password, `/auth/me` of a guest) are not caught.
+- A new session (login, register) clears the React Query cache, so data of
+  a previous user never shows up.
+- With `cacheComponents`, Next does not unmount a page on navigation, it
+  hides it with React `<Activity>` and keeps its state. So:
+  - logout and a lost session (401) use a full reload
+    (`window.location.replace`), not `router.replace`: it wipes hidden pages
+    and the query cache of the previous user;
+  - forms whose state must not survive leaving the page (login, register)
+    reset themselves in a `useLayoutEffect` cleanup.
+- `AuthGuard` wraps only user-dependent chrome (the header), never
+  `{children}`: pages render next to it, in parallel, and show their own
+  skeletons via `loading.tsx` or `<Suspense>` inside the page. Static parts
+  of a page are public by definition (prerendered without a request), so
+  this does not leak anything; private data needs `requireUser()` in the page.
+- A page, server action or route handler that touches data on the server
+  calls `await requireUser()` itself, next to the data. A layout check alone
+  is not enough: layouts do not re-render on client navigation, and server
+  actions are public endpoints.
+- Pages for guests only (`/login`, `/register`) use `GuestGuard` (server):
+  a signed-in user is redirected to `/`.
+- This guards the UI, not the data: protected data must come from the API,
+  which checks the session itself.
+
+## Dependency rules
+
+- Allowed direction: `pages → layout → features → shared`.
+  Layout may use features (e.g. Header imports `useAuth` from `@/features/auth`).
+- Features MAY import from each other, but ONLY through the public API
+  (`index.ts`). Deep imports like `@/features/auth/lib/token` are forbidden.
+- Prefer composition over direct imports: if two features need to work
+  together, first try to connect them at the page/layout level
+  (props, children). Import one feature into another only if that does not fit.
+- Keep `index.ts` minimal: export only what other modules actually use.
+- Server-only code (reads `cookies()`, imports `server-only`) is exported
+  from a separate `server.ts` entry, never from `index.ts`: client components
+  import `index.ts`, and a server-only module in it breaks the build.
+- A sub-feature may import from its parent; the parent uses a sub-feature
+  only through the sub-feature's `index.ts`.
+
+## Circular dependencies
+
+Circular dependencies between features are forbidden: if A imports B,
+B must never import A, directly or through a chain (A → B → C → A).
+
+Before adding an import from feature A to feature B, check whether B
+(or anything B depends on) already imports A. To check, run from `apps/web`:
+
+```sh
+npx madge --circular --extensions ts,tsx --ts-config tsconfig.json src
+```
+
+If the import would create a cycle:
+
+1. Stop and do not write the code.
+2. Explain to me which features are involved and why the import is needed.
+3. Suggest ways to break the cycle (extract a shared entity into its own
+   module, move code to `shared`, invert the dependency, compose both
+   features at the page/layout level).
+4. Wait for my decision.

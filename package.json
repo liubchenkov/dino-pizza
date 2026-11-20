@@ -1,0 +1,24 @@
+{
+  "name": "khrumko-pizza",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:web": "pnpm --filter @khrumko-pizza/web dev",
+    "dev:api": "pnpm --filter @khrumko-pizza/api dev",
+    "build": "pnpm --recursive --filter \"./apps/*\" build",
+    "lint": "pnpm --recursive --filter \"./apps/*\" lint",
+    "typecheck": "pnpm --recursive --filter \"./apps/*\" typecheck",
+    "test": "pnpm --recursive --filter \"./apps/*\" --if-present test",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.79.0"
+  },
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=11"
+  },
+  "packageManager": "pnpm@11.5.2"
+}
