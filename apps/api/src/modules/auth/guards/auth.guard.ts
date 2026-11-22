@@ -1,26 +1,22 @@
 import {
   CanActivate,
   ExecutionContext,
-  Inject,
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import type { Request, Response } from "express";
+import type { Request } from "express";
 
 import { IS_PUBLIC_KEY } from "@/common/decorators/public.decorator.js";
 
-import { AUTH_STRATEGY_TOKEN, type AuthStrategy } from "../auth-strategy.js";
 import { SESSION_COOKIE_NAME } from "../auth.constants.js";
-import { SessionCookie } from "../session-cookie.js";
+import { JwtStrategy } from "../jwt/jwt.strategy.js";
 
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    @Inject(AUTH_STRATEGY_TOKEN)
-    private readonly strategy: AuthStrategy,
-    private readonly cookie: SessionCookie,
+    private readonly jwtStrategy: JwtStrategy,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -41,20 +37,13 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException("Authentication required");
     }
 
-    const result = await this.strategy.authenticate(token);
+    const auth = await this.jwtStrategy.authenticate(token);
 
-    if (!result) {
+    if (!auth) {
       throw new UnauthorizedException("Authentication required");
     }
 
-    request.auth = result.context;
-
-    // Сессия продлена в базе — переставляем cookie, чтобы активный
-    // пользователь не упёрся в её 400-дневный срок.
-    if (result.renewedExpiresAt) {
-      const response = context.switchToHttp().getResponse<Response>();
-      this.cookie.set(response, token);
-    }
+    request.auth = auth;
 
     return true;
   }

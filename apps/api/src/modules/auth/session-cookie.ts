@@ -4,14 +4,8 @@ import type { CookieOptions, Response } from "express";
 
 import { type EnvironmentVariables, NodeEnv } from "@/config/env.validation.js";
 
-import { SESSION_COOKIE_NAME } from "./auth.constants.js";
-
-// Срок cookie намеренно не совпадает со сроком сессии: 400 дней — максимум,
-// который хранят браузеры. Действительна ли сессия, решает только
-// auth_sessions.expiresAt в базе (он скользящий). Так продление не зависит
-// от того, дошёл ли Set-Cookie до браузера: запрос к API может сделать
-// сервер Next (SSR), и тогда обновлённая cookie до браузера не доходит.
-const COOKIE_MAX_AGE_MS = 400 * 24 * 60 * 60 * 1000;
+import { REFRESH_COOKIE_NAME, SESSION_COOKIE_NAME } from "./auth.constants.js";
+import type { IssuedTokens } from "./auth.types.js";
 
 @Injectable()
 export class SessionCookie {
@@ -26,14 +20,19 @@ export class SessionCookie {
     };
   }
 
-  set(res: Response, token: string) {
-    res.cookie(SESSION_COOKIE_NAME, token, {
+  set(res: Response, tokens: IssuedTokens) {
+    res.cookie(SESSION_COOKIE_NAME, tokens.access.token, {
       ...this.options,
-      maxAge: COOKIE_MAX_AGE_MS,
+      expires: tokens.access.expiresAt,
+    });
+    res.cookie(REFRESH_COOKIE_NAME, tokens.refresh.token, {
+      ...this.options,
+      expires: tokens.refresh.expiresAt,
     });
   }
 
   clear(res: Response) {
     res.clearCookie(SESSION_COOKIE_NAME, this.options);
+    res.clearCookie(REFRESH_COOKIE_NAME, this.options);
   }
 }

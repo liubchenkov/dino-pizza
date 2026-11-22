@@ -1,6 +1,6 @@
+import { Transactional } from "@mikro-orm/decorators/legacy";
 import {
   ConflictException,
-  Inject,
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -8,10 +8,10 @@ import {
 import { UserMapper } from "@/modules/users/user.mapper.js";
 import { UsersService } from "@/modules/users/users.service.js";
 
-import { AUTH_STRATEGY_TOKEN, type AuthStrategy } from "./auth-strategy.js";
-import type { SessionMeta } from "./auth.types.js";
+import type { IssuedTokens, SessionMeta } from "./auth.types.js";
 import { LoginDto } from "./dto/login.dto.js";
 import { RegisterDto } from "./dto/register.dto.js";
+import { JwtStrategy } from "./jwt/jwt.strategy.js";
 import { PasswordService } from "./password/password.service.js";
 
 @Injectable()
@@ -19,8 +19,7 @@ export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly passwordService: PasswordService,
-    @Inject(AUTH_STRATEGY_TOKEN)
-    private readonly authStrategy: AuthStrategy,
+    private readonly jwtStrategy: JwtStrategy,
   ) {}
 
   async me(userId: string) {
@@ -57,8 +56,6 @@ export class AuthService {
   async login(dto: LoginDto, meta: SessionMeta) {
     const user = await this.usersService.findByEmailWithPasswordHash(dto.email);
 
-    // No user and a user without a password (OAuth, passkeys) get the same
-    // answer as a wrong password: the response must not reveal which it was.
     if (!user?.passwordHash) {
       throw new UnauthorizedException("Email or password is wrong");
     }
@@ -72,12 +69,20 @@ export class AuthService {
       throw new UnauthorizedException("Email or password is wrong");
     }
 
-    const session = await this.authStrategy.createSession(user.id, meta);
+    const tokens = await this.jwtStrategy.createSession(user.id, meta);
 
-    return { user: UserMapper.toResponse(user), ...session };
+    return { user: UserMapper.toResponse(user), tokens };
+  }
+
+  @Transactional()
+  async refresh(
+    refreshToken: string,
+    meta: SessionMeta,
+  ): Promise<IssuedTokens | null> {
+    return this.jwtStrategy.refresh(refreshToken, meta);
   }
 
   async logout(sessionId: string) {
-    await this.authStrategy.revoke(sessionId);
+    await this.jwtStrategy.revoke(sessionId);
   }
 }

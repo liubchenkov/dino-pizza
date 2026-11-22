@@ -2,48 +2,44 @@ import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { APP_GUARD } from "@nestjs/core";
+import { JwtModule, type JwtModuleOptions } from "@nestjs/jwt";
 
-import {
-  AuthStrategyKind,
-  type EnvironmentVariables,
-} from "@/config/env.validation.js";
+import type { EnvironmentVariables } from "@/config/env.validation.js";
 import { UsersModule } from "@/modules/users/users.module.js";
 
-import { AUTH_STRATEGY_TOKEN, type AuthStrategy } from "./auth-strategy.js";
 import { AuthController } from "./auth.controller.js";
 import { AuthService } from "./auth.service.js";
 import { AuthGuard } from "./guards/auth.guard.js";
+import { JwtStrategy } from "./jwt/jwt.strategy.js";
 import { PasswordService } from "./password/password.service.js";
 import { SessionCookie } from "./session-cookie.js";
 import { AuthSession } from "./sessions/auth-session.entity.js";
-import { SessionStrategy } from "./sessions/session.strategy.js";
 
 @Module({
-  imports: [UsersModule, MikroOrmModule.forFeature([AuthSession])],
+  imports: [
+    UsersModule,
+    MikroOrmModule.forFeature([AuthSession]),
+    JwtModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (
+        config: ConfigService<EnvironmentVariables, true>,
+      ): JwtModuleOptions => ({
+        secret: config.get("JWT_SECRET", { infer: true }),
+        signOptions: {
+          algorithm: "HS256",
+          expiresIn: config.get("JWT_ACCESS_TTL_MINUTES", { infer: true }) * 60,
+        },
+        verifyOptions: { algorithms: ["HS256"] },
+      }),
+    }),
+  ],
   controllers: [AuthController],
   providers: [
     AuthService,
     PasswordService,
-    SessionStrategy,
+    JwtStrategy,
     SessionCookie,
-    // Global guard: runs before every route in the app.
-    // Routes opt out with @Public().
     { provide: APP_GUARD, useClass: AuthGuard },
-    {
-      provide: AUTH_STRATEGY_TOKEN,
-      inject: [ConfigService, SessionStrategy],
-      useFactory: (
-        config: ConfigService<EnvironmentVariables, true>,
-        session: SessionStrategy,
-      ): AuthStrategy => {
-        switch (config.get("AUTH_STRATEGY", { infer: true })) {
-          case AuthStrategyKind.Session:
-            return session;
-          case AuthStrategyKind.Jwt:
-            throw new Error("JWT strategy is not implemented yet");
-        }
-      },
-    },
   ],
 })
 export class AuthModule {}

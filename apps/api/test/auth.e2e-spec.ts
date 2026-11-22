@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { MikroORM } from "@mikro-orm/postgresql";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -10,10 +12,23 @@ import { configureApp } from "@/app.setup.js";
 const credentials = { email: "alice@mail.com", password: "password123" };
 const registration = { ...credentials, firstname: "Alice" };
 
-const sessionCookieOf = (res: request.Response): string | undefined => {
+const cookieOf = (res: request.Response, name: string): string | undefined => {
   const header = res.headers["set-cookie"] as unknown as string[] | undefined;
-  return header?.find((cookie) => cookie.startsWith("sid="));
+  return header?.find((cookie) => cookie.startsWith(`${name}=`));
 };
+
+const sessionCookieOf = (res: request.Response) => cookieOf(res, "sid");
+const refreshCookieOf = (res: request.Response) => cookieOf(res, "rt");
+
+// "name=value; Path=/; ..." → "value"
+const cookieValue = (setCookie: string) =>
+  setCookie.split(";")[0].split("=").slice(1).join("=");
+
+// Reads the JWT payload without verifying it: the test only inspects claims.
+const jwtPayload = (jwt: string): Record<string, unknown> =>
+  JSON.parse(
+    Buffer.from(jwt.split(".")[1], "base64url").toString("utf8"),
+  ) as Record<string, unknown>;
 
 // "sid=abc; Path=/; ..." → "sid=abc": what a browser sends back.
 const asRequestCookie = (setCookie: string) => setCookie.split(";")[0];
@@ -57,6 +72,27 @@ describe("Auth (e2e)", () => {
     return asRequestCookie(sessionCookieOf(res)!);
   };
 
+  // Like loggedIn, but returns both cookies a browser would send.
+  const loggedInWithRefresh = async () => {
+    await register().expect(201);
+    const res = await http()
+      .post("/api/auth/login")
+      .send(credentials)
+      .expect(200);
+
+    return {
+      sid: asRequestCookie(sessionCookieOf(res)!),
+      rt: asRequestCookie(refreshCookieOf(res)!),
+    };
+  };
+
+  const refresh = (cookie?: string) => {
+    const req = http().post("/api/auth/refresh");
+    return cookie ? req.set("Cookie", cookie) : req;
+  };
+
+  const db = () => orm.em.getConnection();
+
   describe("register", () => {
     it("creates a user and returns it without internal fields", async () => {
       const res = await register().expect(201);
@@ -97,24 +133,94 @@ describe("Auth (e2e)", () => {
         .expect(200);
 
       const cookie = sessionCookieOf(res);
-      expect(cookie).toMatch(/^sid=[\w-]{43};/);
+      // A JWT: header.payload.signature, base64url.
+      expect(cookie).toMatch(/^sid=[\w-]+\.[\w-]+\.[\w-]+;/);
       expect(cookie).toContain("HttpOnly");
       expect(cookie).toContain("SameSite=Lax");
       expect(cookie).toContain("Path=/");
       expect(cookie).not.toContain("Secure");
       expect(res.body).toMatchObject({ email: "alice@mail.com" });
+
+      // The cookie expires with the token (JWT_ACCESS_TTL_MINUTES = 15).
+      // Expires has 1-second precision, hence the range.
+      const expires = new Date(/Expires=([^;]+)/.exec(cookie!)![1]);
+      const minutesLeft = (expires.getTime() - Date.now()) / 60_000;
+      expect(minutesLeft).toBeGreaterThan(14);
+      expect(minutesLeft).toBeLessThanOrEqual(15);
+    });
+
+    it("sets an HttpOnly refresh cookie on / that lives REFRESH_TTL_DAYS", async () => {
+      await register().expect(201);
+
+      const res = await http()
+        .post("/api/auth/login")
+        .send(credentials)
+        .expect(200);
+
+      const cookie = refreshCookieOf(res);
+      // An opaque random token (32 bytes, base64url), not a JWT.
+      expect(cookie).toMatch(/^rt=[\w-]{43};/);
+      expect(cookie).toContain("HttpOnly");
+      expect(cookie).toContain("SameSite=Lax");
+      expect(cookie).toContain("Path=/");
+
+      const expires = new Date(/Expires=([^;]+)/.exec(cookie!)![1]);
+      const daysLeft = (expires.getTime() - Date.now()) / 86_400_000;
+      expect(daysLeft).toBeCloseTo(30, 0);
+    });
+
+    it("stores the login and only the hash of the refresh token", async () => {
+      await register().expect(201);
+
+      const res = await http()
+        .post("/api/auth/login")
+        .set("User-Agent", "e2e-agent")
+        .send(credentials)
+        .expect(200);
+
+      const refreshToken = cookieValue(refreshCookieOf(res)!);
+      const accessToken = cookieValue(sessionCookieOf(res)!);
+      const db = orm.em.getConnection();
+
+      const sessions = await db.execute<
+        { id: string; user_agent: string | null; ip: string | null }[]
+      >("select id, user_agent, ip from auth_sessions");
+      expect(sessions).toHaveLength(1);
+      expect(sessions[0].user_agent).toBe("e2e-agent");
+      expect(sessions[0].ip).not.toBeNull();
+
+      const tokens = await db.execute<
+        { session_id: string; token_hash: string }[]
+      >("select session_id, token_hash from refresh_tokens");
+      expect(tokens).toStrictEqual([
+        {
+          session_id: sessions[0].id,
+          token_hash: createHash("sha256").update(refreshToken).digest("hex"),
+        },
+      ]);
+
+      // The access token points to the login it belongs to.
+      expect(jwtPayload(accessToken).sid).toBe(sessions[0].id);
     });
 
     it.each([
       ["a wrong password", { ...credentials, password: "wrong-password" }],
       ["an unknown email", { ...credentials, email: "bob@mail.com" }],
-    ])("rejects %s with 401 and no cookie", async (_case, body) => {
-      await register().expect(201);
+    ])(
+      "rejects %s with 401, no cookies and no session",
+      async (_case, body) => {
+        await register().expect(201);
 
-      const res = await http().post("/api/auth/login").send(body).expect(401);
+        const res = await http().post("/api/auth/login").send(body).expect(401);
 
-      expect(sessionCookieOf(res)).toBeUndefined();
-    });
+        expect(sessionCookieOf(res)).toBeUndefined();
+        expect(refreshCookieOf(res)).toBeUndefined();
+        const sessions = await orm.em
+          .getConnection()
+          .execute("select id from auth_sessions");
+        expect(sessions).toHaveLength(0);
+      },
+    );
   });
 
   describe("protected routes", () => {
@@ -156,8 +262,109 @@ describe("Auth (e2e)", () => {
     });
   });
 
+  describe("refresh", () => {
+    const expectCookiesCleared = (res: request.Response) => {
+      expect(sessionCookieOf(res)).toMatch(/^sid=;.*Expires=Thu, 01 Jan 1970/);
+      expect(refreshCookieOf(res)).toMatch(/^rt=;.*Expires=Thu, 01 Jan 1970/);
+    };
+
+    // Moves the moment a token was used past the 10-second grace window.
+    const usedLongAgo = () =>
+      db().execute(
+        "update refresh_tokens set used_at = now() - interval '1 minute' where used_at is not null",
+      );
+
+    it("rotates: sets a new pair, and the new access token works", async () => {
+      const { rt } = await loggedInWithRefresh();
+
+      const res = await refresh(rt).expect(204);
+
+      const newSid = sessionCookieOf(res);
+      const newRt = refreshCookieOf(res);
+      expect(newSid).toMatch(/^sid=[\w-]+\.[\w-]+\.[\w-]+;/);
+      expect(newRt).toMatch(/^rt=[\w-]{43};/);
+      expect(asRequestCookie(newRt!)).not.toBe(rt);
+
+      await http()
+        .get("/api/auth/me")
+        .set("Cookie", asRequestCookie(newSid!))
+        .expect(200);
+
+      const tokens = await db().execute<{ used_at: Date | null }[]>(
+        "select used_at from refresh_tokens order by created_at, id",
+      );
+      expect(tokens).toHaveLength(2);
+      expect(tokens.filter((token) => token.used_at !== null)).toHaveLength(1);
+    });
+
+    it("keeps the login: the new access token has the same sid", async () => {
+      const { sid, rt } = await loggedInWithRefresh();
+
+      const res = await refresh(rt).expect(204);
+
+      const before = jwtPayload(cookieValue(sid));
+      const after = jwtPayload(cookieValue(sessionCookieOf(res)!));
+      expect(after.sid).toBe(before.sid);
+      expect(after.jti).not.toBe(before.jti);
+    });
+
+    it("rejects a reused token after the grace window and kills the whole login", async () => {
+      const { rt: oldRt } = await loggedInWithRefresh();
+      const rotated = await refresh(oldRt).expect(204);
+      const newRt = asRequestCookie(refreshCookieOf(rotated)!);
+      await usedLongAgo();
+
+      const reuse = await refresh(oldRt).expect(401);
+
+      expectCookiesCleared(reuse);
+      // The thief and the owner are indistinguishable: the new token dies too.
+      await refresh(newRt).expect(401);
+      const sessions = await db().execute<{ revoked_at: Date | null }[]>(
+        "select revoked_at from auth_sessions",
+      );
+      expect(sessions[0].revoked_at).not.toBeNull();
+    });
+
+    it("rejects a token reused within the grace window but keeps the login", async () => {
+      const { rt: oldRt } = await loggedInWithRefresh();
+      const rotated = await refresh(oldRt).expect(204);
+      const newRt = asRequestCookie(refreshCookieOf(rotated)!);
+
+      await refresh(oldRt).expect(401);
+
+      await refresh(newRt).expect(204);
+    });
+
+    it("rejects the token of a logged-out session", async () => {
+      const { sid, rt } = await loggedInWithRefresh();
+      await http().post("/api/auth/logout").set("Cookie", sid).expect(204);
+
+      const res = await refresh(rt).expect(401);
+
+      expectCookiesCleared(res);
+    });
+
+    it("rejects an expired token", async () => {
+      const { rt } = await loggedInWithRefresh();
+      await db().execute(
+        "update refresh_tokens set expires_at = now() - interval '1 second'",
+      );
+
+      await refresh(rt).expect(401);
+    });
+
+    it.each([
+      ["no refresh cookie", undefined],
+      ["an unknown token", "rt=never-issued"],
+    ])("rejects %s with 401 and clears both cookies", async (_case, cookie) => {
+      const res = await refresh(cookie).expect(401);
+
+      expectCookiesCleared(res);
+    });
+  });
+
   describe("logout", () => {
-    it("clears the cookie and revokes the session on the server", async () => {
+    it("clears both cookies", async () => {
       const cookie = await loggedIn();
 
       const res = await http()
@@ -166,66 +373,21 @@ describe("Auth (e2e)", () => {
         .expect(204);
 
       expect(sessionCookieOf(res)).toMatch(/^sid=;.*Expires=Thu, 01 Jan 1970/);
+      expect(refreshCookieOf(res)).toMatch(/^rt=;.*Expires=Thu, 01 Jan 1970/);
+    });
 
-      // A copy of the cookie (stolen before logout) no longer works:
-      // the session is dead in the database, not just in the browser.
-      await http().get("/api/auth/me").set("Cookie", cookie).expect(401);
+    // The trade-off of a stateless access token: logout revokes the login
+    // (its refresh tokens), but a copied access token works until `exp`.
+    it("does not invalidate a copy of the token taken before logout", async () => {
+      const cookie = await loggedIn();
+
+      await http().post("/api/auth/logout").set("Cookie", cookie).expect(204);
+
+      await http().get("/api/auth/me").set("Cookie", cookie).expect(200);
     });
 
     it("requires a session", async () => {
       await http().post("/api/auth/logout").expect(401);
-    });
-  });
-
-  describe("sliding expiry", () => {
-    // Pretends the last request was 2 hours ago, past the 1-hour renew step.
-    const ageSessions = () =>
-      orm.em.getConnection().execute(
-        `update auth_sessions
-           set last_used_at = last_used_at - interval '2 hours',
-               expires_at = expires_at - interval '2 hours'`,
-      );
-
-    it("does not re-set the cookie on a request right after login", async () => {
-      const cookie = await loggedIn();
-
-      const res = await http()
-        .get("/api/auth/me")
-        .set("Cookie", cookie)
-        .expect(200);
-
-      expect(sessionCookieOf(res)).toBeUndefined();
-    });
-
-    it("extends the session in the DB and re-sets the same token after an hour idle", async () => {
-      const cookie = await loggedIn();
-      await ageSessions();
-
-      const res = await http()
-        .get("/api/auth/me")
-        .set("Cookie", cookie)
-        .expect(200);
-
-      const renewed = sessionCookieOf(res);
-      expect(renewed).toBeDefined();
-      expect(asRequestCookie(renewed!)).toBe(cookie);
-
-      // The sliding expiry lives in the DB: SESSION_TTL_DAYS from now.
-      const [session] = await orm.em
-        .getConnection()
-        .execute<{ expires_at: Date }[]>(
-          "select expires_at from auth_sessions",
-        );
-      const sessionDaysLeft =
-        (new Date(session.expires_at).getTime() - Date.now()) / 86_400_000;
-      expect(sessionDaysLeft).toBeCloseTo(30, 0);
-
-      // The cookie outlives the session on purpose (browser max, 400 days):
-      // validity is decided by the DB, so a lost Set-Cookie (SSR request)
-      // cannot log an active user out.
-      const expires = new Date(/Expires=([^;]+)/.exec(renewed!)![1]);
-      const cookieDaysLeft = (expires.getTime() - Date.now()) / 86_400_000;
-      expect(cookieDaysLeft).toBeCloseTo(400, 0);
     });
   });
 });

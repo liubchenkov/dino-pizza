@@ -1,12 +1,11 @@
 import { type ExecutionContext, UnauthorizedException } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import type { Request, Response } from "express";
+import type { Request } from "express";
 
 import { Public } from "@/common/decorators/public.decorator.js";
 
-import type { AuthStrategy } from "../auth-strategy.js";
 import { SESSION_COOKIE_NAME } from "../auth.constants.js";
-import type { SessionCookie } from "../session-cookie.js";
+import type { JwtStrategy } from "../jwt/jwt.strategy.js";
 import { AuthGuard } from "./auth.guard.js";
 
 // Real classes with real decorators: the guard reads @Public() through the
@@ -28,8 +27,6 @@ class PublicController {
 
 type Handler = (...args: never[]) => unknown;
 
-const response = {} as Response;
-
 const contextFor = (
   controller: new () => object,
   handler: Handler,
@@ -38,20 +35,14 @@ const contextFor = (
   ({
     getClass: () => controller,
     getHandler: () => handler,
-    switchToHttp: () => ({
-      getRequest: () => request,
-      getResponse: () => response,
-    }),
+    switchToHttp: () => ({ getRequest: () => request }),
   }) as unknown as ExecutionContext;
 
 describe("AuthGuard", () => {
   const authenticate = vi.fn();
-  const set = vi.fn();
-  const guard = new AuthGuard(
-    new Reflector(),
-    { authenticate } as unknown as AuthStrategy,
-    { set } as unknown as SessionCookie,
-  );
+  const guard = new AuthGuard(new Reflector(), {
+    authenticate,
+  } as unknown as JwtStrategy);
 
   const auth = { userId: "user-1", sessionId: "session-1" };
 
@@ -68,7 +59,6 @@ describe("AuthGuard", () => {
 
   beforeEach(() => {
     authenticate.mockReset();
-    set.mockReset();
   });
 
   it.each([
@@ -108,11 +98,10 @@ describe("AuthGuard", () => {
       UnauthorizedException,
     );
     expect(authenticate).toHaveBeenCalledWith("unknown-token");
-    expect(set).not.toHaveBeenCalled();
   });
 
   it("puts the auth context on the request when the session is valid", async () => {
-    authenticate.mockResolvedValue({ context: auth, renewedExpiresAt: null });
+    authenticate.mockResolvedValue(auth);
     const request = withToken("valid-token");
 
     await expect(guard.canActivate(protectedRoute(request))).resolves.toBe(
@@ -120,22 +109,5 @@ describe("AuthGuard", () => {
     );
     expect(authenticate).toHaveBeenCalledWith("valid-token");
     expect(request.auth).toBe(auth);
-  });
-
-  it("re-sets the same token when the session was renewed", async () => {
-    const renewedExpiresAt = new Date("2026-12-15T12:00:00.000Z");
-    authenticate.mockResolvedValue({ context: auth, renewedExpiresAt });
-
-    await guard.canActivate(protectedRoute(withToken("valid-token")));
-
-    expect(set).toHaveBeenCalledExactlyOnceWith(response, "valid-token");
-  });
-
-  it("does not touch the cookie when the session was not renewed", async () => {
-    authenticate.mockResolvedValue({ context: auth, renewedExpiresAt: null });
-
-    await guard.canActivate(protectedRoute(withToken("valid-token")));
-
-    expect(set).not.toHaveBeenCalled();
   });
 });

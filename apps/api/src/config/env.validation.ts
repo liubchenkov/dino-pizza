@@ -6,6 +6,7 @@ import {
   IsString,
   Max,
   Min,
+  MinLength,
   validateSync,
 } from "class-validator";
 import "reflect-metadata";
@@ -14,11 +15,6 @@ export enum NodeEnv {
   Development = "development",
   Test = "test",
   Production = "production",
-}
-
-export enum AuthStrategyKind {
-  Session = "session",
-  Jwt = "jwt",
 }
 
 export class EnvironmentVariables {
@@ -35,14 +31,23 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   DATABASE_URL: string;
 
-  @IsEnum(AuthStrategyKind)
-  AUTH_STRATEGY: AuthStrategyKind = AuthStrategyKind.Session;
+  // HS256 key: at least 256 bits (RFC 7518 §3.2).
+  @IsString()
+  @MinLength(32)
+  JWT_SECRET: string;
 
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(60)
+  JWT_ACCESS_TTL_MINUTES: number = 15;
+
+  // Lifetime of a login (AuthSession) and of each refresh token in it.
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   @Max(90)
-  SESSION_TTL_DAYS: number = 30;
+  REFRESH_TTL_DAYS: number = 30;
 }
 
 export function validateEnv(

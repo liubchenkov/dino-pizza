@@ -5,12 +5,18 @@ import type { User } from "@/modules/users/user.entity.js";
 import { UserMapper } from "@/modules/users/user.mapper.js";
 import type { UsersService } from "@/modules/users/users.service.js";
 
-import type { AuthStrategy } from "./auth-strategy.js";
 import { AuthService } from "./auth.service.js";
 import type { SessionMeta } from "./auth.types.js";
 import type { LoginDto } from "./dto/login.dto.js";
 import type { RegisterDto } from "./dto/register.dto.js";
+import type { JwtStrategy } from "./jwt/jwt.strategy.js";
 import type { PasswordService } from "./password/password.service.js";
+
+// No RequestContext in a unit test: the real decorator would throw.
+// The transaction itself is covered by the e2e test.
+vi.mock("@mikro-orm/decorators/legacy", () => ({
+  Transactional: () => () => undefined,
+}));
 
 describe("AuthService", () => {
   const findByEmail = vi.fn();
@@ -21,6 +27,7 @@ describe("AuthService", () => {
   const verify = vi.fn();
   const createSession = vi.fn();
   const revoke = vi.fn();
+  const refresh = vi.fn();
 
   const service = new AuthService(
     {
@@ -30,7 +37,7 @@ describe("AuthService", () => {
       create,
     } as unknown as UsersService,
     { hash, verify } as unknown as PasswordService,
-    { createSession, revoke } as unknown as AuthStrategy,
+    { createSession, revoke, refresh } as unknown as JwtStrategy,
   );
 
   const toResponse = vi.spyOn(UserMapper, "toResponse");
@@ -162,24 +169,29 @@ describe("AuthService", () => {
       expect(verify).not.toHaveBeenCalled();
     });
 
-    it("creates a session and returns the mapped user with the token", async () => {
+    it("creates a session and returns the mapped user with the tokens", async () => {
       const response = { id: "user-1" } as UserResponseDto;
-      const expiresAt = new Date("2026-02-01T00:00:00Z");
+      const tokens = {
+        access: {
+          token: "access-token",
+          expiresAt: new Date("2026-02-01T00:15:00Z"),
+        },
+        refresh: {
+          token: "refresh-token",
+          expiresAt: new Date("2026-03-03T00:00:00Z"),
+        },
+      };
 
       findByEmailWithPasswordHash.mockResolvedValue(userWithHash);
       verify.mockResolvedValue(true);
-      createSession.mockResolvedValue({ token: "session-token", expiresAt });
+      createSession.mockResolvedValue(tokens);
       toResponse.mockReturnValue(response);
 
       const result = await service.login(loginDto, meta);
 
       expect(createSession).toHaveBeenCalledWith("user-1", meta);
       expect(toResponse).toHaveBeenCalledWith(userWithHash);
-      expect(result).toStrictEqual({
-        user: response,
-        token: "session-token",
-        expiresAt,
-      });
+      expect(result).toStrictEqual({ user: response, tokens });
     });
   });
 
@@ -207,6 +219,30 @@ describe("AuthService", () => {
         UnauthorizedException,
       );
       expect(toResponse).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("refresh", () => {
+    const meta: SessionMeta = { userAgent: "vitest", ip: "127.0.0.1" };
+
+    it("returns the rotated tokens", async () => {
+      const tokens = {
+        access: { token: "access", expiresAt: new Date() },
+        refresh: { token: "refresh", expiresAt: new Date() },
+      };
+      refresh.mockResolvedValue(tokens);
+
+      const result = await service.refresh("refresh-token", meta);
+
+      expect(refresh).toHaveBeenCalledExactlyOnceWith("refresh-token", meta);
+      expect(result).toBe(tokens);
+    });
+
+    // A throw would roll back the session revoked on token reuse.
+    it("returns null instead of throwing when the token is rejected", async () => {
+      refresh.mockResolvedValue(null);
+
+      await expect(service.refresh("refresh-token", meta)).resolves.toBeNull();
     });
   });
 

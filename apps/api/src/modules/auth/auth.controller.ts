@@ -6,14 +6,17 @@ import {
   HttpCode,
   Ip,
   Post,
+  Req,
   Res,
+  UnauthorizedException,
 } from "@nestjs/common";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 
 import { CurrentSessionId } from "@/common/decorators/current-session-id.decorator.js";
 import { CurrentUserId } from "@/common/decorators/current-user-id.decorator.js";
 import { Public } from "@/common/decorators/public.decorator.js";
 
+import { REFRESH_COOKIE_NAME } from "./auth.constants.js";
 import { AuthService } from "./auth.service.js";
 import type { SessionMeta } from "./auth.types.js";
 import { LoginDto } from "./dto/login.dto.js";
@@ -44,11 +47,36 @@ export class AuthController {
   ) {
     const meta: SessionMeta = { ip, userAgent: userAgent ?? null };
 
-    const { user, token } = await this.authService.login(dto, meta);
+    const { user, tokens } = await this.authService.login(dto, meta);
 
-    this.cookie.set(res, token);
+    this.cookie.set(res, tokens);
 
     return user;
+  }
+
+  @Public()
+  @Post("refresh")
+  @HttpCode(204)
+  async refresh(
+    @Req() req: Request,
+    @Ip() ip: string,
+    @Headers("user-agent") userAgent: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const refreshToken: unknown = req.cookies[REFRESH_COOKIE_NAME];
+    const meta: SessionMeta = { ip, userAgent: userAgent ?? null };
+
+    const tokens =
+      typeof refreshToken === "string"
+        ? await this.authService.refresh(refreshToken, meta)
+        : null;
+
+    if (!tokens) {
+      this.cookie.clear(res);
+      throw new UnauthorizedException("Session expired");
+    }
+
+    this.cookie.set(res, tokens);
   }
 
   @Get("me")

@@ -1,5 +1,3 @@
-import type { AuthContext } from "@/common/auth-context.js";
-
 export type SessionMeta = {
   userAgent: string | null;
   ip: string | null;
@@ -10,7 +8,7 @@ export type SessionToken = {
   expiresAt: Date;
 };
 
-export type AuthenticationResult = {
-  context: AuthContext;
-  renewedExpiresAt: Date | null;
+export type IssuedTokens = {
+  access: SessionToken;
+  refresh: SessionToken;
 };

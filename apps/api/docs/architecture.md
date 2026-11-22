@@ -27,9 +27,11 @@ apps/api/src/
       dto/
       password/
         password.service.ts
+      jwt/
+        jwt.strategy.ts            # issues and verifies access tokens
       sessions/
         auth-session.entity.ts     # entity and its repository side by side
-        auth-session.repository.ts
+        auth-session.repository.ts # (unused until refresh tokens, step 2)
       guards/
   common/                    # cross-cutting: filters, interceptors, pipes,
                              # decorators, shared types (created when first needed)
@@ -136,6 +138,11 @@ Request flow: Controller → Service → Repository. No layer is skipped.
 - `common/` cannot import entities, so the guard puts a plain object on the
   request: `request.auth: AuthContext = { userId, sessionId }`.
   `AuthContext` is declared in `common/` (a type, not an entity).
+- Auth is a stateless JWT access token (HS256, `JWT_ACCESS_TTL_MINUTES`) in
+  the httpOnly cookie `sid`; the cookie expires with the token. The guard
+  verifies it without touching the database, so logout only clears the
+  cookie. `sessionId` is the token's `jti`. Refresh tokens are planned in
+  `docs/plans/jwt-refresh-token.md`.
 - Other modules read it with `@CurrentUserId()` and `@CurrentSessionId()`
   from `common/decorators`. They do not import anything from `auth/`.
   A service that needs the full user loads it with

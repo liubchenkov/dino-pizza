@@ -28,9 +28,6 @@ export class AuthSession {
   @ManyToOne(() => User, { ref: true, index: true, deleteRule: "cascade" })
   user: Ref<User>;
 
-  @Property({ type: "string", unique: true })
-  tokenHash: string;
-
   @Property({ type: "text", nullable: true })
   userAgent: string | null = null;
 
