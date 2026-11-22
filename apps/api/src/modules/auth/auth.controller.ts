@@ -16,18 +16,18 @@ import { CurrentSessionId } from "@/common/decorators/current-session-id.decorat
 import { CurrentUserId } from "@/common/decorators/current-user-id.decorator.js";
 import { Public } from "@/common/decorators/public.decorator.js";
 
+import { AuthCookies } from "./auth-cookies.js";
 import { REFRESH_COOKIE_NAME } from "./auth.constants.js";
 import { AuthService } from "./auth.service.js";
 import type { SessionMeta } from "./auth.types.js";
 import { LoginDto } from "./dto/login.dto.js";
 import { RegisterDto } from "./dto/register.dto.js";
-import { SessionCookie } from "./session-cookie.js";
 
 @Controller("auth")
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
-    private readonly cookie: SessionCookie,
+    private readonly cookies: AuthCookies,
   ) {}
 
   @Public()
@@ -49,7 +49,7 @@ export class AuthController {
 
     const { user, tokens } = await this.authService.login(dto, meta);
 
-    this.cookie.set(res, tokens);
+    this.cookies.set(res, tokens);
 
     return user;
   }
@@ -72,11 +72,11 @@ export class AuthController {
         : null;
 
     if (!tokens) {
-      this.cookie.clear(res);
+      this.cookies.clear(res);
       throw new UnauthorizedException("Session expired");
     }
 
-    this.cookie.set(res, tokens);
+    this.cookies.set(res, tokens);
   }
 
   @Get("me")
@@ -92,6 +92,6 @@ export class AuthController {
   ) {
     await this.authService.logout(sessionId);
 
-    this.cookie.clear(res);
+    this.cookies.clear(res);
   }
 }

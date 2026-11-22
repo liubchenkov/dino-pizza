@@ -8,7 +8,7 @@ import { REFRESH_COOKIE_NAME, SESSION_COOKIE_NAME } from "./auth.constants.js";
 import type { IssuedTokens } from "./auth.types.js";
 
 @Injectable()
-export class SessionCookie {
+export class AuthCookies {
   private readonly options: CookieOptions;
 
   constructor(config: ConfigService<EnvironmentVariables, true>) {

@@ -3,9 +3,9 @@ import type { Response } from "express";
 
 import { type EnvironmentVariables, NodeEnv } from "@/config/env.validation.js";
 
+import { AuthCookies } from "./auth-cookies.js";
 import { REFRESH_COOKIE_NAME, SESSION_COOKIE_NAME } from "./auth.constants.js";
 import type { IssuedTokens } from "./auth.types.js";
-import { SessionCookie } from "./session-cookie.js";
 
 const configFor = (nodeEnv: NodeEnv) =>
   ({ get: () => nodeEnv }) as unknown as ConfigService<
@@ -13,7 +13,7 @@ const configFor = (nodeEnv: NodeEnv) =>
     true
   >;
 
-describe("SessionCookie", () => {
+describe("AuthCookies", () => {
   const cookie = vi.fn();
   const clearCookie = vi.fn();
   const res = { cookie, clearCookie } as unknown as Response;
@@ -41,7 +41,7 @@ describe("SessionCookie", () => {
   });
 
   it("sets the access token in an HttpOnly cookie that expires with it", () => {
-    new SessionCookie(configFor(NodeEnv.Development)).set(res, tokens);
+    new AuthCookies(configFor(NodeEnv.Development)).set(res, tokens);
 
     expect(cookie).toHaveBeenCalledWith(SESSION_COOKIE_NAME, "access-token", {
       ...devAttributes,
@@ -50,7 +50,7 @@ describe("SessionCookie", () => {
   });
 
   it("sets the refresh token in its own cookie that expires with it", () => {
-    new SessionCookie(configFor(NodeEnv.Development)).set(res, tokens);
+    new AuthCookies(configFor(NodeEnv.Development)).set(res, tokens);
 
     expect(cookie).toHaveBeenCalledWith(REFRESH_COOKIE_NAME, "refresh-token", {
       ...devAttributes,
@@ -63,10 +63,10 @@ describe("SessionCookie", () => {
   it.each([NodeEnv.Development, NodeEnv.Production])(
     "clears both cookies with exactly the attributes it set them with (%s)",
     (nodeEnv) => {
-      const sessionCookie = new SessionCookie(configFor(nodeEnv));
+      const authCookies = new AuthCookies(configFor(nodeEnv));
 
-      sessionCookie.set(res, tokens);
-      sessionCookie.clear(res);
+      authCookies.set(res, tokens);
+      authCookies.clear(res);
 
       for (const [name, , options] of cookie.mock.calls as [
         string,
@@ -87,7 +87,7 @@ describe("SessionCookie", () => {
   ])(
     "marks both cookies Secure only in production (%s → %s)",
     (nodeEnv, secure) => {
-      new SessionCookie(configFor(nodeEnv)).set(res, tokens);
+      new AuthCookies(configFor(nodeEnv)).set(res, tokens);
 
       for (const name of [SESSION_COOKIE_NAME, REFRESH_COOKIE_NAME]) {
         expect(cookie).toHaveBeenCalledWith(

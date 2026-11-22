@@ -7,12 +7,12 @@ import { JwtModule, type JwtModuleOptions } from "@nestjs/jwt";
 import type { EnvironmentVariables } from "@/config/env.validation.js";
 import { UsersModule } from "@/modules/users/users.module.js";
 
+import { AuthCookies } from "./auth-cookies.js";
 import { AuthController } from "./auth.controller.js";
 import { AuthService } from "./auth.service.js";
 import { AuthGuard } from "./guards/auth.guard.js";
 import { JwtStrategy } from "./jwt/jwt.strategy.js";
 import { PasswordService } from "./password/password.service.js";
-import { SessionCookie } from "./session-cookie.js";
 import { AuthSession } from "./sessions/auth-session.entity.js";
 
 @Module({
@@ -38,7 +38,7 @@ import { AuthSession } from "./sessions/auth-session.entity.js";
     AuthService,
     PasswordService,
     JwtStrategy,
-    SessionCookie,
+    AuthCookies,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })
