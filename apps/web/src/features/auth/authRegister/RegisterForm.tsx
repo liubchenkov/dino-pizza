@@ -1,5 +1,6 @@
 "use client";
 
+import { ROUTES } from "@/shared/config/routes.config";
 import { Button } from "@/shared/ui/button";
 import {
   Field,
@@ -25,7 +26,7 @@ export function RegisterForm() {
       description="Создайте аккаунт Khrumko Pizza"
       footer={
         <>
-          Уже есть аккаунт? <AuthLink href="/login">Войти</AuthLink>
+          Уже есть аккаунт? <AuthLink href={ROUTES.login}>Войти</AuthLink>
         </>
       }
     >

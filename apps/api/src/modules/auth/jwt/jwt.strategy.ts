@@ -1,12 +1,16 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JsonWebTokenError, JwtService } from "@nestjs/jwt";
-import { v7 as uuidv7 } from "uuid";
 
 import type { AuthContext } from "@/common/auth-context.js";
 import type { EnvironmentVariables } from "@/config/env.validation.js";
 
-import type { IssuedTokens, SessionMeta, SessionToken } from "../auth.types.js";
+import type {
+  IssuedTokens,
+  RefreshedTokens,
+  SessionMeta,
+  SessionToken,
+} from "../auth.types.js";
 import type { AuthSession } from "../sessions/auth-session.entity.js";
 import { AuthSessionRepository } from "../sessions/auth-session.repository.js";
 import {
@@ -35,14 +39,17 @@ export class JwtStrategy {
     meta: SessionMeta,
   ): Promise<IssuedTokens> {
     const now = Date.now();
+    const refresh = this.newRefreshToken(now);
 
     const session = this.sessions.create({
       user: userId,
       ...meta,
-      expiresAt: this.refreshExpiry(now),
+      refreshTokenHash: hashToken(refresh.token),
+      expiresAt: refresh.expiresAt,
     });
+    await this.sessions.flush();
 
-    return this.issueTokens(session, now);
+    return { access: await this.issueAccessToken(session, now), refresh };
   }
 
   async authenticate(token: string): Promise<AuthContext | null> {
@@ -67,112 +74,83 @@ export class JwtStrategy {
   async refresh(
     token: string,
     meta: SessionMeta,
-  ): Promise<IssuedTokens | null> {
+  ): Promise<RefreshedTokens | null> {
     const now = Date.now();
     const tokenHash = hashToken(token);
-    const refreshToken = await this.sessions.findRefreshTokenByHash(tokenHash);
+    const session = await this.sessions.findByRefreshTokenHash(tokenHash);
 
-    if (!refreshToken) {
+    if (!session || session.revokedAt || session.expiresAt.getTime() <= now) {
       return null;
     }
 
-    const session = refreshToken.session.getEntity();
-
-    if (
-      session.revokedAt ||
-      session.expiresAt.getTime() <= now ||
-      refreshToken.expiresAt.getTime() <= now
-    ) {
-      return null;
-    }
-
-    const isFirstUse = await this.sessions.markRefreshTokenUsed(
-      refreshToken.id,
-    );
-
-    if (!isFirstUse) {
-      const usedAt = refreshToken.usedAt?.getTime() ?? now;
-
-      if (now - usedAt < REUSE_GRACE_MS) {
-        return null;
-      }
-
-      await this.revokeSession(session, now);
-      this.logger.warn(
-        `Refresh token reuse detected, session ${session.id} revoked`,
+    if (session.refreshTokenHash === tokenHash) {
+      const refresh = this.newRefreshToken(now);
+      const isRotated = await this.sessions.rotateRefreshToken(
+        session.id,
+        tokenHash,
+        {
+          ...meta,
+          refreshTokenHash: hashToken(refresh.token),
+          rotatedAt: new Date(now),
+          expiresAt: refresh.expiresAt,
+        },
       );
 
-      return null;
+      return {
+        access: await this.issueAccessToken(session, now),
+        // Not rotated: a parallel refresh with this token committed first.
+        refresh: isRotated ? refresh : null,
+      };
     }
 
-    session.lastUsedAt = new Date(now);
-    session.expiresAt = this.refreshExpiry(now);
-    session.ip = meta.ip;
-    session.userAgent = meta.userAgent;
+    // The previous token: it has already been rotated.
+    const isWithinGrace =
+      session.rotatedAt !== null &&
+      now - session.rotatedAt.getTime() < REUSE_GRACE_MS;
 
-    return this.issueTokens(session, now);
+    if (isWithinGrace) {
+      return {
+        access: await this.issueAccessToken(session, now),
+        refresh: null,
+      };
+    }
+
+    session.revokedAt = new Date(now);
+    await this.sessions.flush();
+    this.logger.warn(
+      `Refresh token reuse detected, session ${session.id} revoked`,
+    );
+
+    return null;
   }
 
   async revoke(sessionId: string): Promise<void> {
-    const now = Date.now();
     const session = await this.sessions.findOne({ id: sessionId });
 
     if (!session || session.revokedAt) return;
 
-    await this.revokeSession(session, now);
-  }
-
-  private async issueTokens(
-    session: AuthSession,
-    now: number,
-  ): Promise<IssuedTokens> {
-    const refresh = this.issueRefreshToken(session, now);
-
-    await this.sessions.flush();
-
-    const access = await this.issueAccessToken(
-      session.user.id,
-      session.id,
-      now,
-    );
-
-    return { access, refresh };
-  }
-
-  private async revokeSession(
-    session: AuthSession,
-    now: number,
-  ): Promise<void> {
-    session.revokedAt = new Date(now);
+    session.revokedAt = new Date();
     await this.sessions.flush();
   }
 
   private async issueAccessToken(
-    userId: string,
-    sessionId: string,
+    session: AuthSession,
     now: number,
   ): Promise<SessionToken> {
     const payload: AccessTokenPayload = {
-      sub: userId,
-      sid: sessionId,
-      jti: uuidv7(),
+      sub: session.user.id,
+      sid: session.id,
     };
     const token = await this.jwt.signAsync<AccessTokenPayload>(payload);
 
     return { token, expiresAt: this.accessExpiry(now) };
   }
 
-  private issueRefreshToken(session: AuthSession, now: number): SessionToken {
-    const token = generateRefreshToken();
-    const expiresAt = this.refreshExpiry(now);
-
-    this.sessions.createRefreshToken({
-      session,
-      tokenHash: hashToken(token),
-      expiresAt,
-    });
-
-    return { token, expiresAt };
+  private newRefreshToken(now: number): SessionToken {
+    return {
+      token: generateRefreshToken(),
+      expiresAt: this.refreshExpiry(now),
+    };
   }
 
   private accessExpiry(from: number): Date {

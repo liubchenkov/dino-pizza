@@ -5,7 +5,7 @@ import type { CookieOptions, Response } from "express";
 import { type EnvironmentVariables, NodeEnv } from "@/config/env.validation.js";
 
 import { REFRESH_COOKIE_NAME, SESSION_COOKIE_NAME } from "./auth.constants.js";
-import type { IssuedTokens } from "./auth.types.js";
+import type { RefreshedTokens } from "./auth.types.js";
 
 @Injectable()
 export class AuthCookies {
@@ -20,11 +20,14 @@ export class AuthCookies {
     };
   }
 
-  set(res: Response, tokens: IssuedTokens) {
+  set(res: Response, tokens: RefreshedTokens) {
     res.cookie(SESSION_COOKIE_NAME, tokens.access.token, {
       ...this.options,
       expires: tokens.access.expiresAt,
     });
+
+    if (!tokens.refresh) return;
+
     res.cookie(REFRESH_COOKIE_NAME, tokens.refresh.token, {
       ...this.options,
       expires: tokens.refresh.expiresAt,

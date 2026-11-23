@@ -5,7 +5,7 @@ import mascot from "../assets/mascot.svg";
 
 export function ProductBanner() {
   return (
-    <aside className="relative flex h-[365px] flex-col overflow-hidden rounded-[1.5rem] p-4">
+    <aside className="relative flex h-91.25 flex-col overflow-hidden rounded-[1.5rem] p-4">
       <Image
         src={bannerBackground}
         alt=""

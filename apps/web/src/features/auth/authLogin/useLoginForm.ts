@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLayoutEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -10,13 +10,13 @@ import { setFormServerError } from "@/shared/lib/setFormServerError";
 
 import { authApi } from "../auth.api";
 import { REDIRECT_PARAM } from "../auth.constants";
-import { AUTH_QUERIES } from "../auth.queries";
+import { useStartSession } from "../hooks/useStartSession";
 import { getSafeRedirect } from "../lib/getSafeRedirect";
 import { loginSchema, type LoginValues } from "./login.schema";
 
 export const useLoginForm = () => {
   const router = useRouter();
-  const queryClient = useQueryClient();
+  const startSession = useStartSession();
   const searchParams = useSearchParams();
   const redirectTo = getSafeRedirect(searchParams.get(REDIRECT_PARAM));
 
@@ -28,8 +28,7 @@ export const useLoginForm = () => {
   const loginMutation = useMutation({
     mutationFn: (values: LoginValues) => authApi.login(values),
     onSuccess: (user) => {
-      queryClient.removeQueries();
-      queryClient.setQueryData(AUTH_QUERIES.me().queryKey, user);
+      startSession(user);
       router.replace(redirectTo);
     },
     onError: (error) =>

@@ -20,6 +20,12 @@ Each app has its own `CLAUDE.md` and `docs/`: follow them for every change in th
 - Never read or print `.env` files. Ask before creating or applying migrations. Never add anything to a module's `exports` without my consent.
 - Python does not work on this machine: use `node` for scripts.
 
+## Code comments
+
+- Comment only code whose purpose a reader cannot work out by reading it: a non-obvious reason, a trade-off, a race, a workaround, a spec reference (e.g. `RFC 9700 §4.14`).
+- One or two short lines. No file headers, no comments that restate the code, no essays.
+- Explanations for me go in the chat, not in comments.
+
 ## Ports
 
 | Service  | Port                                                     |

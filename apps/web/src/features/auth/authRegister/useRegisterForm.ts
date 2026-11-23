@@ -1,16 +1,16 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect } from "react";
 import { useForm } from "react-hook-form";
 
+import { ROUTES } from "@/shared/config/routes.config";
 import { setFormServerError } from "@/shared/lib/setFormServerError";
 
 import { authApi } from "../auth.api";
-import { HOME_PATH } from "../auth.constants";
-import { AUTH_QUERIES } from "../auth.queries";
+import { useStartSession } from "../hooks/useStartSession";
 import { registerSchema, RegisterValues } from "./register.schema";
 
 async function registerAndLogin(values: RegisterValues) {
@@ -20,7 +20,7 @@ async function registerAndLogin(values: RegisterValues) {
 
 export const useRegisterForm = () => {
   const router = useRouter();
-  const queryClient = useQueryClient();
+  const startSession = useStartSession();
 
   const registerForm = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -30,10 +30,8 @@ export const useRegisterForm = () => {
   const registerMutation = useMutation({
     mutationFn: registerAndLogin,
     onSuccess: (user) => {
-      // Новая сессия — новый кэш (см. useLoginForm).
-      queryClient.removeQueries();
-      queryClient.setQueryData(AUTH_QUERIES.me().queryKey, user);
-      router.replace(HOME_PATH);
+      startSession(user);
+      router.replace(ROUTES.home);
     },
     onError: (error) =>
       setFormServerError(registerForm, error, {
@@ -42,8 +40,8 @@ export const useRegisterForm = () => {
       }),
   });
 
-  // Сброс, когда Next прячет страницу (Activity) — см. useLoginForm.
   const { reset: resetMutation } = registerMutation;
+
   useLayoutEffect(
     () => () => {
       registerForm.reset();

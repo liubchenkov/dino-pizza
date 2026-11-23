@@ -8,7 +8,7 @@ import {
 import { UserMapper } from "@/modules/users/user.mapper.js";
 import { UsersService } from "@/modules/users/users.service.js";
 
-import type { IssuedTokens, SessionMeta } from "./auth.types.js";
+import type { RefreshedTokens, SessionMeta } from "./auth.types.js";
 import { LoginDto } from "./dto/login.dto.js";
 import { RegisterDto } from "./dto/register.dto.js";
 import { JwtStrategy } from "./jwt/jwt.strategy.js";
@@ -78,7 +78,7 @@ export class AuthService {
   async refresh(
     refreshToken: string,
     meta: SessionMeta,
-  ): Promise<IssuedTokens | null> {
+  ): Promise<RefreshedTokens | null> {
     return this.jwtStrategy.refresh(refreshToken, meta);
   }
 

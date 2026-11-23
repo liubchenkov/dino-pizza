@@ -58,6 +58,19 @@ describe("AuthCookies", () => {
     });
   });
 
+  it("leaves the refresh cookie alone when no refresh token was issued", () => {
+    new AuthCookies(configFor(NodeEnv.Development)).set(res, {
+      ...tokens,
+      refresh: null,
+    });
+
+    expect(cookie).toHaveBeenCalledExactlyOnceWith(
+      SESSION_COOKIE_NAME,
+      "access-token",
+      expect.any(Object),
+    );
+  });
+
   // A browser deletes a cookie only when the Set-Cookie that clears it
   // matches the original attributes (Express docs for res.clearCookie).
   it.each([NodeEnv.Development, NodeEnv.Production])(

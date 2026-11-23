@@ -1,37 +1,34 @@
-import type { EntityCtor } from "@mikro-orm/core";
-
 import { BaseRepository } from "@/database/base.repository.js";
 
+import type { SessionMeta } from "../auth.types.js";
 import type { AuthSession } from "./auth-session.entity.js";
-import type { RefreshToken } from "./refresh-token.entity.js";
 
 export class AuthSessionRepository extends BaseRepository<AuthSession> {
-  private get refreshTokenEntity(): EntityCtor<RefreshToken> {
-    return this.em.getMetadata().getByClassName<RefreshToken>("RefreshToken")
-      .class;
+  findByRefreshTokenHash(tokenHash: string): Promise<AuthSession | null> {
+    return this.findOne({
+      $or: [
+        { refreshTokenHash: tokenHash },
+        { previousRefreshTokenHash: tokenHash },
+      ],
+    });
   }
 
-  createRefreshToken(data: {
-    session: AuthSession;
-    tokenHash: string;
-    expiresAt: Date;
-  }): RefreshToken {
-    return this.em.create(this.refreshTokenEntity, data);
-  }
-
-  findRefreshTokenByHash(tokenHash: string): Promise<RefreshToken | null> {
-    return this.em.findOne(
-      this.refreshTokenEntity,
-      { tokenHash },
-      { populate: ["session"] },
-    );
-  }
-
-  async markRefreshTokenUsed(id: string): Promise<boolean> {
-    const updated = await this.em.nativeUpdate(
-      this.refreshTokenEntity,
-      { id, usedAt: null },
-      { usedAt: new Date() },
+  async rotateRefreshToken(
+    id: string,
+    usedTokenHash: string,
+    data: SessionMeta & {
+      refreshTokenHash: string;
+      rotatedAt: Date;
+      expiresAt: Date;
+    },
+  ): Promise<boolean> {
+    const updated = await this.nativeUpdate(
+      { id, refreshTokenHash: usedTokenHash },
+      {
+        ...data,
+        previousRefreshTokenHash: usedTokenHash,
+        lastUsedAt: data.rotatedAt,
+      },
     );
     return updated === 1;
   }

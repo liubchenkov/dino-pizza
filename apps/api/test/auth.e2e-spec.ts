@@ -8,6 +8,7 @@ import type { App } from "supertest/types.js";
 
 import { AppModule } from "@/app.module.js";
 import { configureApp } from "@/app.setup.js";
+import { AuthSession } from "@/modules/auth/sessions/auth-session.entity.js";
 
 const credentials = { email: "alice@mail.com", password: "password123" };
 const registration = { ...credentials, firstname: "Alice" };
@@ -29,6 +30,9 @@ const jwtPayload = (jwt: string): Record<string, unknown> =>
   JSON.parse(
     Buffer.from(jwt.split(".")[1], "base64url").toString("utf8"),
   ) as Record<string, unknown>;
+
+const sha256 = (value: string) =>
+  createHash("sha256").update(value).digest("hex");
 
 // "sid=abc; Path=/; ..." → "sid=abc": what a browser sends back.
 const asRequestCookie = (setCookie: string) => setCookie.split(";")[0];
@@ -183,21 +187,17 @@ describe("Auth (e2e)", () => {
       const db = orm.em.getConnection();
 
       const sessions = await db.execute<
-        { id: string; user_agent: string | null; ip: string | null }[]
-      >("select id, user_agent, ip from auth_sessions");
+        {
+          id: string;
+          user_agent: string | null;
+          ip: string | null;
+          refresh_token_hash: string;
+        }[]
+      >("select id, user_agent, ip, refresh_token_hash from auth_sessions");
       expect(sessions).toHaveLength(1);
       expect(sessions[0].user_agent).toBe("e2e-agent");
       expect(sessions[0].ip).not.toBeNull();
-
-      const tokens = await db.execute<
-        { session_id: string; token_hash: string }[]
-      >("select session_id, token_hash from refresh_tokens");
-      expect(tokens).toStrictEqual([
-        {
-          session_id: sessions[0].id,
-          token_hash: createHash("sha256").update(refreshToken).digest("hex"),
-        },
-      ]);
+      expect(sessions[0].refresh_token_hash).toBe(sha256(refreshToken));
 
       // The access token points to the login it belongs to.
       expect(jwtPayload(accessToken).sid).toBe(sessions[0].id);
@@ -268,11 +268,14 @@ describe("Auth (e2e)", () => {
       expect(refreshCookieOf(res)).toMatch(/^rt=;.*Expires=Thu, 01 Jan 1970/);
     };
 
-    // Moves the moment a token was used past the 10-second grace window.
-    const usedLongAgo = () =>
+    // Moves the last rotation past the 10-second grace window.
+    const rotatedLongAgo = () =>
       db().execute(
-        "update refresh_tokens set used_at = now() - interval '1 minute' where used_at is not null",
+        "update auth_sessions set rotated_at = now() - interval '1 minute'",
       );
+
+    const tokenValue = (requestCookie: string) =>
+      requestCookie.split("=").slice(1).join("=");
 
     it("rotates: sets a new pair, and the new access token works", async () => {
       const { rt } = await loggedInWithRefresh();
@@ -290,11 +293,22 @@ describe("Auth (e2e)", () => {
         .set("Cookie", asRequestCookie(newSid!))
         .expect(200);
 
-      const tokens = await db().execute<{ used_at: Date | null }[]>(
-        "select used_at from refresh_tokens order by created_at, id",
+      const sessions = await db().execute<
+        {
+          refresh_token_hash: string;
+          previous_refresh_token_hash: string | null;
+          is_rotated: boolean;
+        }[]
+      >(
+        "select refresh_token_hash, previous_refresh_token_hash, rotated_at is not null as is_rotated from auth_sessions",
       );
-      expect(tokens).toHaveLength(2);
-      expect(tokens.filter((token) => token.used_at !== null)).toHaveLength(1);
+      expect(sessions).toStrictEqual([
+        {
+          refresh_token_hash: sha256(tokenValue(asRequestCookie(newRt!))),
+          previous_refresh_token_hash: sha256(tokenValue(rt)),
+          is_rotated: true,
+        },
+      ]);
     });
 
     it("keeps the login: the new access token has the same sid", async () => {
@@ -305,14 +319,13 @@ describe("Auth (e2e)", () => {
       const before = jwtPayload(cookieValue(sid));
       const after = jwtPayload(cookieValue(sessionCookieOf(res)!));
       expect(after.sid).toBe(before.sid);
-      expect(after.jti).not.toBe(before.jti);
     });
 
     it("rejects a reused token after the grace window and kills the whole login", async () => {
       const { rt: oldRt } = await loggedInWithRefresh();
       const rotated = await refresh(oldRt).expect(204);
       const newRt = asRequestCookie(refreshCookieOf(rotated)!);
-      await usedLongAgo();
+      await rotatedLongAgo();
 
       const reuse = await refresh(oldRt).expect(401);
 
@@ -325,14 +338,46 @@ describe("Auth (e2e)", () => {
       expect(sessions[0].revoked_at).not.toBeNull();
     });
 
-    it("rejects a token reused within the grace window but keeps the login", async () => {
+    it("gives a token reused within the grace window only an access token, and the winner's refresh token keeps working", async () => {
       const { rt: oldRt } = await loggedInWithRefresh();
-      const rotated = await refresh(oldRt).expect(204);
-      const newRt = asRequestCookie(refreshCookieOf(rotated)!);
+      const winner = await refresh(oldRt).expect(204);
+      const winnerRt = asRequestCookie(refreshCookieOf(winner)!);
 
-      await refresh(oldRt).expect(401);
+      const second = await refresh(oldRt).expect(204);
 
-      await refresh(newRt).expect(204);
+      expect(refreshCookieOf(second)).toBeUndefined();
+      const secondSid = asRequestCookie(sessionCookieOf(second)!);
+      await http().get("/api/auth/me").set("Cookie", secondSid).expect(200);
+      await refresh(winnerRt).expect(204);
+    });
+
+    // Whether the second request loses the compare-and-set or finds the token
+    // already rotated depends on timing; either way it gets no new rt.
+    it("rotates once when two refreshes with the same token run in parallel", async () => {
+      const { rt } = await loggedInWithRefresh();
+
+      const responses = await Promise.all([refresh(rt), refresh(rt)]);
+
+      expect(responses.map((res) => res.status)).toStrictEqual([204, 204]);
+      const newRts = responses
+        .map(refreshCookieOf)
+        .filter((cookie) => cookie !== undefined);
+      expect(newRts).toHaveLength(1);
+      await refresh(asRequestCookie(newRts[0])).expect(204);
+    });
+
+    // The trade-off of storing one previous hash: an older token is simply
+    // unknown, so it is rejected without revoking the session.
+    it("rejects a token two rotations old without revoking the login", async () => {
+      const { rt: firstRt } = await loggedInWithRefresh();
+      const second = await refresh(firstRt).expect(204);
+      const secondRt = asRequestCookie(refreshCookieOf(second)!);
+      const third = await refresh(secondRt).expect(204);
+      const thirdRt = asRequestCookie(refreshCookieOf(third)!);
+
+      await refresh(firstRt).expect(401);
+
+      await refresh(thirdRt).expect(204);
     });
 
     it("rejects the token of a logged-out session", async () => {
@@ -347,7 +392,7 @@ describe("Auth (e2e)", () => {
     it("rejects an expired token", async () => {
       const { rt } = await loggedInWithRefresh();
       await db().execute(
-        "update refresh_tokens set expires_at = now() - interval '1 second'",
+        "update auth_sessions set expires_at = now() - interval '1 second'",
       );
 
       await refresh(rt).expect(401);
@@ -360,6 +405,35 @@ describe("Auth (e2e)", () => {
       const res = await refresh(cookie).expect(401);
 
       expectCookiesCleared(res);
+    });
+
+    // The race above is not deterministic over HTTP: check the SQL directly.
+    it("rotateRefreshToken rotates only while the used hash is still current", async () => {
+      const { rt } = await loggedInWithRefresh();
+      const [{ id }] = await db().execute<{ id: string }[]>(
+        "select id from auth_sessions",
+      );
+      const sessions = orm.em.fork().getRepository(AuthSession);
+      const usedHash = sha256(tokenValue(rt));
+      const rotation = (refreshTokenHash: string) => ({
+        refreshTokenHash,
+        rotatedAt: new Date(),
+        expiresAt: new Date(Date.now() + 86_400_000),
+        ip: null,
+        userAgent: null,
+      });
+
+      await expect(
+        sessions.rotateRefreshToken(id, usedHash, rotation("first")),
+      ).resolves.toBe(true);
+      await expect(
+        sessions.rotateRefreshToken(id, usedHash, rotation("second")),
+      ).resolves.toBe(false);
+
+      const rows = await db().execute<{ refresh_token_hash: string }[]>(
+        "select refresh_token_hash from auth_sessions",
+      );
+      expect(rows).toStrictEqual([{ refresh_token_hash: "first" }]);
     });
   });
 

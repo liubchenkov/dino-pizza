@@ -3,10 +3,10 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
+import { ROUTES } from "@/shared/config/routes.config";
 import { buttonVariants } from "@/shared/ui/button";
 import { Text } from "@/shared/ui/text";
 
-import { LOGIN_PATH } from "../auth.constants";
 import { AUTH_QUERIES } from "../auth.queries";
 import { LogoutButton } from "./LogoutButton";
 
@@ -15,7 +15,7 @@ export function AuthUserMenu() {
 
   if (!user) {
     return (
-      <Link href={LOGIN_PATH} className={buttonVariants({ variant: "soft" })}>
+      <Link href={ROUTES.login} className={buttonVariants({ variant: "soft" })}>
         Log in
       </Link>
     );

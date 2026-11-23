@@ -1,5 +1,6 @@
 "use client";
 
+import { ROUTES } from "@/shared/config/routes.config";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
@@ -18,7 +19,8 @@ export function LoginForm() {
       description="Войдите в аккаунт Khrumko Pizza"
       footer={
         <>
-          Нет аккаунта? <AuthLink href="/register">Зарегистрироваться</AuthLink>
+          Нет аккаунта?{" "}
+          <AuthLink href={ROUTES.register}>Зарегистрироваться</AuthLink>
         </>
       }
     >

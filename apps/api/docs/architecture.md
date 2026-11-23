@@ -27,11 +27,13 @@ apps/api/src/
       dto/
       password/
         password.service.ts
+      auth-cookies.ts              # sets and clears the sid and rt cookies
       jwt/
-        jwt.strategy.ts            # issues and verifies access tokens
+        jwt.strategy.ts            # issues, verifies, rotates and revokes tokens
+        jwt.helpers.ts             # pure functions: payload guard, token hash
       sessions/
-        auth-session.entity.ts     # entity and its repository side by side
-        auth-session.repository.ts # (unused until refresh tokens, step 2)
+        auth-session.entity.ts     # aggregate root: one login
+        auth-session.repository.ts # entity and its repository side by side
       guards/
   common/                    # cross-cutting: filters, interceptors, pipes,
                              # decorators, shared types (created when first needed)
@@ -138,11 +140,33 @@ Request flow: Controller → Service → Repository. No layer is skipped.
 - `common/` cannot import entities, so the guard puts a plain object on the
   request: `request.auth: AuthContext = { userId, sessionId }`.
   `AuthContext` is declared in `common/` (a type, not an entity).
-- Auth is a stateless JWT access token (HS256, `JWT_ACCESS_TTL_MINUTES`) in
-  the httpOnly cookie `sid`; the cookie expires with the token. The guard
-  verifies it without touching the database, so logout only clears the
-  cookie. `sessionId` is the token's `jti`. Refresh tokens are planned in
-  `docs/plans/jwt-refresh-token.md`.
+- Login creates an `AuthSession` row (one login: ip, user agent,
+  `revokedAt`) and issues two tokens, both in httpOnly cookies on path `/`
+  (the web proxy must see `rt` on page requests):
+  - `sid`: a stateless JWT access token (HS256, `JWT_ACCESS_TTL_MINUTES`,
+    claims `sub`, `sid` = session id). The cookie expires with the
+    token. The guard verifies it without touching the database.
+    `sessionId` in `AuthContext` is the `sid` claim.
+  - `rt`: an opaque refresh token (`REFRESH_TTL_DAYS`). The database stores
+    only its sha256, in the session row: the current hash and the previous
+    one (with `rotatedAt`), no row per issued token.
+- `POST /auth/refresh` rotates: every refresh token works once
+  (RFC 9700 §4.14). The rotation is an atomic compare-and-set on the session
+  row (`WHERE refresh_token_hash = <used hash>`), so `AuthService.refresh`
+  is `@Transactional()`. A parallel refresh with the same token (parallel
+  tabs, or the web proxy and the browser) that loses the race, or the
+  previous token within a 10-second grace window, gets only a new access
+  token: the winner has already set the new `rt` in the shared cookie jar,
+  so clients see only 204 or 401. The previous token after the window
+  revokes the whole session; an older token is unknown and gets 401 without
+  a revoke. Each refresh slides the session by `REFRESH_TTL_DAYS`.
+  The strategy returns tokens or `null` instead of throwing, so the
+  transaction commits that revoke, and the controller maps it:
+  - tokens → sets `sid` (and `rt` when a new one was issued), 204;
+  - `null` (unknown, expired, revoked, reused) → clears both cookies, 401.
+- Logout revokes the session (its refresh token dies) and clears both
+  cookies. A copy of the access token still works until `exp`: the
+  accepted trade-off of a stateless token.
 - Other modules read it with `@CurrentUserId()` and `@CurrentSessionId()`
   from `common/decorators`. They do not import anything from `auth/`.
   A service that needs the full user loads it with

@@ -35,6 +35,7 @@ src/
     ui/                 # shadcn components
     lib/                # generic utils (cn, formatters, ...)
     api/                # http client, base config
+    config/             # app-wide settings (routes.ts: ROUTES)
 ```
 
 ## Where does new code go?
@@ -43,6 +44,11 @@ src/
 2. Pure UI composition of the page (header, layout, nav) → `src/layout/`.
 3. Generic, domain-free code (UI kit, utils, http client) → `src/shared/`.
    `shared` must never import from `features` or `layout`.
+   Exception: the browser token refresh in `shared/api/http.api.ts` knows the
+   auth endpoints (`auth/refresh`, `auth/login`). It is middleware of the
+   http client that every feature uses, so it lives in the client, as the FSD
+   auth guide allows. It still imports nothing from `features`. Keep all other
+   auth logic in `features/auth`.
 4. Inside a feature, use layers: `components/`, `api/`, `lib/`, `hooks/`.
    Only create a layer folder when there is something to put in it.
 5. A distinct sub-area of a feature grows large → create a sub-feature
@@ -57,6 +63,12 @@ src/
 
 Pages are thin: they compose components from features and layout,
 and contain no business logic.
+
+Page paths are written only in `ROUTES` (`@/shared/config/routes`), never
+as string literals. `typedRoutes` is on and `ROUTES` is checked with
+`satisfies Record<string, Route>`, so renaming a page without updating
+`ROUTES` fails `pnpm typecheck`. A path built at runtime needs
+`as Route` (see `getSafeRedirect`).
 
 ### Public pages and the current user
 
@@ -79,6 +91,22 @@ to a guest and the user's name with "Выйти" to a signed-in user.
   Add a path there together with the page.
   This is only an optimistic check: it does not know whether the session
   is still valid.
+- The access cookie (`sid`) disappears when the 15-minute token expires.
+  Refreshing it happens in two places:
+  - SSR: `proxy.ts` calls `refreshSessionCookies()` (`@/features/auth/server`)
+    on every page. When it sees `rt` without `sid`, it refreshes and copies the
+    new cookies to the browser response and to the current request (so
+    `getCurrentUser()` sees them in this render).
+    If the API rejects the refresh (401), its cookie clearing is forwarded to
+    the browser, so a dead `rt` is not retried on every page, and a
+    protected page redirects to `/login`. If the API is down, the error is
+    logged and the page renders as for a guest.
+    A refresh has two outcomes only: a parallel refresh with the same `rt`
+    (two tabs, or proxy + browser) gets a new `sid` without `rt` from the API;
+    the browser keeps the `rt` set by the request that won.
+  - Browser: `shared/api/http.api.ts` answers a 401 with one shared refresh
+    (single-flight) and retries the request once. If the refresh fails, the
+    original 401 reaches `AuthSessionWatcher`.
 - The real check is on the server, in `@/features/auth/server`:
   - `getCurrentUser()` asks the API (`/auth/me`, forwarding the cookie) and
     returns `User | null`. It is wrapped in React `cache()`, so any number of

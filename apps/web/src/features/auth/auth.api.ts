@@ -19,6 +19,10 @@ export class AuthApi {
     return this.http.post("auth/login", { json: values }).json<User>();
   }
 
+  refresh() {
+    return this.http.post("auth/refresh");
+  }
+
   me() {
     return this.http.get("auth/me").json<User>();
   }

@@ -1,6 +1,7 @@
 # Plan: JWT migration, step 2 — refresh token with rotation
 
-Status: planned, not started.
+Status: done. api (steps 0–6) and web (step 7) implemented; docs in
+`apps/api/docs/architecture.md` and `apps/web/docs/architecture.md` (step 8).
 
 ## Context
 
@@ -11,7 +12,6 @@ implementation and is injected directly.
 - **Step 1 (done):** `JwtStrategy` issues a stateless access token
   (`sub`, `jti`, HS256, 15 min, `JWT_ACCESS_TTL_MINUTES`) in the httpOnly cookie `sid`,
   which expires with the token. When it expires, the user has to log in again.
-  `jwt.strategy.spec.ts` and its mutation check are still to be written.
   The `auth_sessions` table, `AuthSession` entity and repository were kept for step 2.
 - **Step 2 (this plan):** a long-lived **refresh token**. `POST /auth/refresh` exchanges it
   for a new token pair.
@@ -82,15 +82,16 @@ The `RefreshToken` entity lives in `auth/sessions/`.
 
 ## Rotation and reuse detection (`JwtStrategy.refresh`)
 
-1. Hash the token, load its `refresh_tokens` row with the session. Not found → `null`.
-2. Session revoked (`revokedAt`) or token expired → `null`.
+1. Hash the token, load its `refresh_tokens` row with the session. Not found → `rejected`.
+2. Session revoked (`revokedAt`) or token expired → `rejected`.
 3. Mark it used **atomically**:
    `UPDATE refresh_tokens SET used_at = now() WHERE id = ? AND used_at IS NULL`.
    - 1 row → the token is ours, continue.
    - 0 rows → already used:
-     - `used_at` is within the **grace window (10 s)** → `null`, no revoke
-       (two tabs, or proxy + client, refreshed at the same time);
-     - older → **reuse detected**: set the session's `revokedAt`, `logger.warn`, `null`.
+     - `used_at` is within the **grace window (10 s)** → continue to step 4, no revoke
+       (two tabs, or proxy + client, refreshed at the same time): it gets its own pair,
+       so clients see only success or 401;
+     - older → **reuse detected**: set the session's `revokedAt`, `logger.warn`, `rejected`.
 4. Insert a new `refresh_tokens` row (expires = now + `REFRESH_TTL_DAYS`),
    set `session.lastUsedAt = now`, issue a new access token with the same `sid` and a new `jti`.
 
@@ -107,7 +108,7 @@ type IssuedTokens = {
 };
 
 createSession(userId, meta): Promise<IssuedTokens>; // also creates the auth_sessions row
-refresh(refreshToken, meta): Promise<IssuedTokens | null>;
+refresh(refreshToken, meta): Promise<RefreshResult>; // rotated (tokens) | rejected
 authenticate(token): Promise<AuthContext | null>; // unchanged, no database
 revoke(sessionId): Promise<void>; // sets the session's revokedAt
 ```
@@ -132,7 +133,7 @@ refresh from its absence alone.
 ## API
 
 - `POST /auth/refresh` (`@Public()`, 204): reads `rt` → `authService.refresh` → sets both
-  cookies; on `null` clears both cookies and returns 401.
+  cookies; on `rejected` clears both cookies and returns 401.
 - `POST /auth/login`: sets both cookies.
 - `POST /auth/logout`: `revoke(sid)` + clears both cookies.
 - env: `REFRESH_TTL_DAYS` (default 30, 1..90).
@@ -144,7 +145,8 @@ refresh from its absence alone.
   no `sid` but `rt` present → `fetch` API `/auth/refresh` with the cookies → copy `Set-Cookie`
   from the response to the browser response **and** to the current request's cookies,
   so `getCurrentUser` sees the new `sid` during SSR.
-  Refresh failed → delete `rt`; on a protected page redirect to `/login`.
+  Refresh rejected (401) → forward the API cookie clearing (deletes `rt`); on a protected
+  page redirect to `/login`. API down → log and render as a guest.
   Protected path check: let through when `sid` **or** `rt` is present.
 - `shared/api/http.api.ts` (browser only): `afterResponse` on 401 → **one shared** refresh
   promise (single-flight) → retry the original request once. Skip `auth/refresh` and
@@ -155,8 +157,8 @@ refresh from its absence alone.
 ## Tests
 
 **Unit `jwt/jwt.strategy.spec.ts`** (repository mocked): rotation returns a new pair;
-reusing an old token after the grace window → session revoked, `null`; reuse within the
-grace window → `null` without revoke; revoked session → `null`; expired token → `null`;
+reusing an old token after the grace window → session revoked, `rejected`; reuse within the
+grace window → a new pair without revoke; revoked session → `rejected`; expired token → `rejected`;
 `revoke` sets `revokedAt`.
 
 **e2e `test/auth.e2e-spec.ts`**: login sets `sid` and `rt`; refresh → new pair and

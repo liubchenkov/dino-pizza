@@ -4,8 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect } from "react";
 
 import { getHttpStatus } from "@/shared/api/getHttpStatus";
+import { ROUTES } from "@/shared/config/routes.config";
 
-import { LOGIN_PATH } from "../auth.constants";
 import { AUTH_QUERIES } from "../auth.queries";
 
 interface AuthSessionWatcherProps {
@@ -47,7 +47,7 @@ export function AuthSessionWatcher({ children }: AuthSessionWatcherProps) {
 
   useEffect(() => {
     if (user === null) {
-      window.location.replace(LOGIN_PATH);
+      window.location.replace(ROUTES.login);
     }
   }, [user]);
 

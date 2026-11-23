@@ -4,10 +4,9 @@ import { JwtService } from "@nestjs/jwt";
 
 import type { EnvironmentVariables } from "@/config/env.validation.js";
 
-import type { SessionMeta } from "../auth.types.js";
+import type { RefreshedTokens, SessionMeta } from "../auth.types.js";
 import type { AuthSession } from "../sessions/auth-session.entity.js";
 import type { AuthSessionRepository } from "../sessions/auth-session.repository.js";
-import type { RefreshToken } from "../sessions/refresh-token.entity.js";
 import { hashToken } from "./jwt.helpers.js";
 import { JwtStrategy } from "./jwt.strategy.js";
 
@@ -30,13 +29,15 @@ const createJwtService = (secret = SECRET) =>
 
 const at = (offsetMs: number) => new Date(NOW.getTime() + offsetMs);
 
+const CURRENT_HASH = hashToken("current-token");
+const PREVIOUS_HASH = hashToken("previous-token");
+
 describe("JwtStrategy", () => {
   const create = vi.fn();
   const flush = vi.fn();
   const findOne = vi.fn();
-  const createRefreshToken = vi.fn();
-  const findRefreshTokenByHash = vi.fn();
-  const markRefreshTokenUsed = vi.fn();
+  const findByRefreshTokenHash = vi.fn();
+  const rotateRefreshToken = vi.fn();
 
   const warn = vi.spyOn(Logger.prototype, "warn");
 
@@ -50,40 +51,30 @@ describe("JwtStrategy", () => {
       create,
       flush,
       findOne,
-      createRefreshToken,
-      findRefreshTokenByHash,
-      markRefreshTokenUsed,
+      findByRefreshTokenHash,
+      rotateRefreshToken,
     } as unknown as AuthSessionRepository,
   );
 
   const meta: SessionMeta = { ip: "10.0.0.1", userAgent: "vitest" };
 
-  // A session that is valid at NOW.
+  // A session that is valid at NOW and was rotated a day ago.
   const sessionOf = (overrides: Partial<AuthSession> = {}) =>
     ({
       id: "session-1",
       user: { id: "user-1" },
-      ip: "127.0.0.1",
-      userAgent: "old-agent",
-      lastUsedAt: at(-DAY_MS),
+      refreshTokenHash: CURRENT_HASH,
+      previousRefreshTokenHash: PREVIOUS_HASH,
+      rotatedAt: at(-DAY_MS),
       expiresAt: at(29 * DAY_MS),
       revokedAt: null,
       ...overrides,
     }) as unknown as AuthSession;
 
-  // A stored refresh token, as findRefreshTokenByHash returns it
-  // (session populated).
-  const storedTokenOf = (
-    session: AuthSession,
-    overrides: Partial<RefreshToken> = {},
-  ) =>
-    ({
-      id: "refresh-token-1",
-      session: { getEntity: () => session },
-      expiresAt: at(29 * DAY_MS),
-      usedAt: null,
-      ...overrides,
-    }) as unknown as RefreshToken;
+  const accessPayloadOf = async (tokens: RefreshedTokens | null) => {
+    expect(tokens).not.toBeNull();
+    return jwt.verifyAsync<Record<string, unknown>>(tokens?.access.token ?? "");
+  };
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -98,36 +89,31 @@ describe("JwtStrategy", () => {
   });
 
   describe("createSession", () => {
-    it("creates a session row and issues an access token pointing to it", async () => {
-      const session = sessionOf();
-      create.mockReturnValue(session);
+    it("creates a session with only the hash of the refresh token", async () => {
+      create.mockReturnValue(sessionOf());
 
-      const { access } = await strategy.createSession("user-1", meta);
+      const { refresh } = await strategy.createSession("user-1", meta);
 
       expect(create).toHaveBeenCalledWith({
         user: "user-1",
         ...meta,
+        refreshTokenHash: hashToken(refresh.token),
         expiresAt: at(30 * DAY_MS),
       });
+      expect(refresh.expiresAt).toStrictEqual(at(30 * DAY_MS));
+      expect(flush).toHaveBeenCalled();
+    });
+
+    it("issues an access token pointing to the session", async () => {
+      create.mockReturnValue(sessionOf());
+
+      const { access } = await strategy.createSession("user-1", meta);
+
       const payload = await jwt.verifyAsync<Record<string, unknown>>(
         access.token,
       );
       expect(payload).toMatchObject({ sub: "user-1", sid: "session-1" });
       expect(access.expiresAt).toStrictEqual(at(15 * MINUTE_MS));
-    });
-
-    it("stores only the hash of the refresh token", async () => {
-      const session = sessionOf();
-      create.mockReturnValue(session);
-
-      const { refresh } = await strategy.createSession("user-1", meta);
-
-      expect(createRefreshToken).toHaveBeenCalledWith({
-        session,
-        tokenHash: hashToken(refresh.token),
-        expiresAt: at(30 * DAY_MS),
-      });
-      expect(refresh.expiresAt).toStrictEqual(at(30 * DAY_MS));
     });
 
     it("issues no tokens when saving the session fails", async () => {
@@ -142,11 +128,7 @@ describe("JwtStrategy", () => {
 
   describe("authenticate", () => {
     it("returns the user and the session of a valid token", async () => {
-      const token = await jwt.signAsync({
-        sub: "user-1",
-        sid: "session-1",
-        jti: "token-1",
-      });
+      const token = await jwt.signAsync({ sub: "user-1", sid: "session-1" });
 
       await expect(strategy.authenticate(token)).resolves.toStrictEqual({
         userId: "user-1",
@@ -158,18 +140,13 @@ describe("JwtStrategy", () => {
       const token = await createJwtService(`other-${SECRET}`).signAsync({
         sub: "user-1",
         sid: "session-1",
-        jti: "token-1",
       });
 
       await expect(strategy.authenticate(token)).resolves.toBeNull();
     });
 
     it("rejects an expired token", async () => {
-      const token = await jwt.signAsync({
-        sub: "user-1",
-        sid: "session-1",
-        jti: "token-1",
-      });
+      const token = await jwt.signAsync({ sub: "user-1", sid: "session-1" });
       vi.setSystemTime(at(16 * MINUTE_MS));
 
       await expect(strategy.authenticate(token)).resolves.toBeNull();
@@ -180,9 +157,8 @@ describe("JwtStrategy", () => {
     });
 
     it.each([
-      ["sub", { sid: "session-1", jti: "token-1" }],
-      ["sid", { sub: "user-1", jti: "token-1" }],
-      ["jti", { sub: "user-1", sid: "session-1" }],
+      ["sub", { sid: "session-1" }],
+      ["sid", { sub: "user-1" }],
     ])("rejects a signed token without %s", async (_claim, payload) => {
       const token = await jwt.signAsync(payload);
 
@@ -191,123 +167,93 @@ describe("JwtStrategy", () => {
   });
 
   describe("refresh", () => {
-    it("looks the token up by its hash", async () => {
-      findRefreshTokenByHash.mockResolvedValue(null);
+    it("looks the session up by the token hash", async () => {
+      findByRefreshTokenHash.mockResolvedValue(null);
 
-      await strategy.refresh("raw-token", meta);
+      await strategy.refresh("current-token", meta);
 
-      expect(findRefreshTokenByHash).toHaveBeenCalledWith(
-        hashToken("raw-token"),
-      );
+      expect(findByRefreshTokenHash).toHaveBeenCalledWith(CURRENT_HASH);
     });
 
-    it("returns null for an unknown token", async () => {
-      findRefreshTokenByHash.mockResolvedValue(null);
+    it("rejects an unknown token", async () => {
+      findByRefreshTokenHash.mockResolvedValue(null);
 
-      await expect(strategy.refresh("raw-token", meta)).resolves.toBeNull();
-      expect(markRefreshTokenUsed).not.toHaveBeenCalled();
+      await expect(strategy.refresh("current-token", meta)).resolves.toBeNull();
+      expect(rotateRefreshToken).not.toHaveBeenCalled();
     });
 
     it.each([
-      {
-        reason: "the session is revoked",
-        session: { revokedAt: at(-MINUTE_MS) },
-        token: {},
-      },
-      {
-        reason: "the session is expired",
-        session: { expiresAt: at(-1) },
-        token: {},
-      },
-      {
-        reason: "the token is expired",
-        session: {},
-        token: { expiresAt: at(-1) },
-      },
-    ])(
-      "returns null and does not use the token when $reason",
-      async ({ session, token }) => {
-        findRefreshTokenByHash.mockResolvedValue(
-          storedTokenOf(sessionOf(session), token),
-        );
+      { reason: "the session is revoked", session: { revokedAt: at(-1) } },
+      { reason: "the session is expired", session: { expiresAt: at(-1) } },
+    ])("rejects without rotating when $reason", async ({ session }) => {
+      findByRefreshTokenHash.mockResolvedValue(sessionOf(session));
 
-        await expect(strategy.refresh("raw-token", meta)).resolves.toBeNull();
-        expect(markRefreshTokenUsed).not.toHaveBeenCalled();
-        expect(createRefreshToken).not.toHaveBeenCalled();
-      },
-    );
-
-    it("rotates: marks the token used and issues a new pair for the same session", async () => {
-      const session = sessionOf();
-      findRefreshTokenByHash.mockResolvedValue(storedTokenOf(session));
-      markRefreshTokenUsed.mockResolvedValue(true);
-
-      const tokens = await strategy.refresh("raw-token", meta);
-
-      expect(markRefreshTokenUsed).toHaveBeenCalledWith("refresh-token-1");
-      expect(tokens).not.toBeNull();
-      expect(tokens!.refresh.token).not.toBe("raw-token");
-      expect(createRefreshToken).toHaveBeenCalledWith({
-        session,
-        tokenHash: hashToken(tokens!.refresh.token),
-        expiresAt: at(30 * DAY_MS),
-      });
-      const payload = await jwt.verifyAsync<Record<string, unknown>>(
-        tokens!.access.token,
-      );
-      expect(payload).toMatchObject({ sub: "user-1", sid: "session-1" });
-      expect(flush).toHaveBeenCalled();
+      await expect(strategy.refresh("current-token", meta)).resolves.toBeNull();
+      expect(rotateRefreshToken).not.toHaveBeenCalled();
     });
 
-    it("slides the session and records the new request meta", async () => {
-      const session = sessionOf();
-      findRefreshTokenByHash.mockResolvedValue(storedTokenOf(session));
-      markRefreshTokenUsed.mockResolvedValue(true);
+    it("rotates the current token: stores the new hash and slides the session", async () => {
+      findByRefreshTokenHash.mockResolvedValue(sessionOf());
+      rotateRefreshToken.mockResolvedValue(true);
 
-      await strategy.refresh("raw-token", meta);
+      const tokens = await strategy.refresh("current-token", meta);
 
-      expect(session).toMatchObject({
-        lastUsedAt: NOW,
-        expiresAt: at(30 * DAY_MS),
-        ip: "10.0.0.1",
-        userAgent: "vitest",
-        revokedAt: null,
+      const newToken = tokens?.refresh?.token ?? "";
+      expect(newToken).toMatch(/^[\w-]{43}$/);
+      expect(tokens?.refresh?.expiresAt).toStrictEqual(at(30 * DAY_MS));
+      expect(rotateRefreshToken).toHaveBeenCalledExactlyOnceWith(
+        "session-1",
+        CURRENT_HASH,
+        {
+          ...meta,
+          refreshTokenHash: hashToken(newToken),
+          rotatedAt: NOW,
+          expiresAt: at(30 * DAY_MS),
+        },
+      );
+      await expect(accessPayloadOf(tokens)).resolves.toMatchObject({
+        sub: "user-1",
+        sid: "session-1",
       });
     });
 
-    it("returns null without revoking when the token was used within the grace window", async () => {
-      const session = sessionOf();
-      findRefreshTokenByHash.mockResolvedValue(
-        storedTokenOf(session, { usedAt: at(-5_000) }),
-      );
-      markRefreshTokenUsed.mockResolvedValue(false);
+    it("gives only an access token to a parallel refresh that lost the race", async () => {
+      findByRefreshTokenHash.mockResolvedValue(sessionOf());
+      rotateRefreshToken.mockResolvedValue(false);
 
-      await expect(strategy.refresh("raw-token", meta)).resolves.toBeNull();
-      expect(session.revokedAt).toBeNull();
-      expect(createRefreshToken).not.toHaveBeenCalled();
+      const tokens = await strategy.refresh("current-token", meta);
+
+      expect(tokens?.refresh).toBeNull();
+      await expect(accessPayloadOf(tokens)).resolves.toMatchObject({
+        sid: "session-1",
+      });
+      expect(warn).not.toHaveBeenCalled();
     });
 
-    it("treats a parallel request that won the race as within the grace window", async () => {
-      // Loaded before the other request marked it: usedAt is still null here.
-      const session = sessionOf();
-      findRefreshTokenByHash.mockResolvedValue(storedTokenOf(session));
-      markRefreshTokenUsed.mockResolvedValue(false);
+    it("gives only an access token to the previous token within the grace window", async () => {
+      const session = sessionOf({ rotatedAt: at(-5_000) });
+      findByRefreshTokenHash.mockResolvedValue(session);
 
-      await expect(strategy.refresh("raw-token", meta)).resolves.toBeNull();
+      const tokens = await strategy.refresh("previous-token", meta);
+
+      expect(tokens?.refresh).toBeNull();
+      await expect(accessPayloadOf(tokens)).resolves.toMatchObject({
+        sid: "session-1",
+      });
+      expect(rotateRefreshToken).not.toHaveBeenCalled();
       expect(session.revokedAt).toBeNull();
     });
 
-    it("revokes the whole session when a rotated token comes back after the grace window", async () => {
-      const session = sessionOf();
-      findRefreshTokenByHash.mockResolvedValue(
-        storedTokenOf(session, { usedAt: at(-60_000) }),
-      );
-      markRefreshTokenUsed.mockResolvedValue(false);
+    it("revokes the whole session when the previous token comes back after the grace window", async () => {
+      const session = sessionOf({ rotatedAt: at(-10_000) });
+      findByRefreshTokenHash.mockResolvedValue(session);
 
-      await expect(strategy.refresh("raw-token", meta)).resolves.toBeNull();
+      await expect(
+        strategy.refresh("previous-token", meta),
+      ).resolves.toBeNull();
       expect(session.revokedAt).toStrictEqual(NOW);
       expect(flush).toHaveBeenCalled();
-      expect(createRefreshToken).not.toHaveBeenCalled();
+      expect(rotateRefreshToken).not.toHaveBeenCalled();
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("session-1"));
     });
   });

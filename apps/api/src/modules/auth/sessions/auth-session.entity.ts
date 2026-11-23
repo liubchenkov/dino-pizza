@@ -16,6 +16,8 @@ export class AuthSession {
   [EntityRepositoryType]?: AuthSessionRepository;
   [OptionalProps]?:
     | "id"
+    | "previousRefreshTokenHash"
+    | "rotatedAt"
     | "userAgent"
     | "ip"
     | "createdAt"
@@ -27,6 +29,17 @@ export class AuthSession {
 
   @ManyToOne(() => User, { ref: true, index: true, deleteRule: "cascade" })
   user: Ref<User>;
+
+  @Property({ type: "string", unique: true })
+  refreshTokenHash: string;
+
+  // Kept to tell a parallel refresh (within the grace window) from a stolen
+  // token replayed later (RFC 9700 §4.14).
+  @Property({ type: "string", nullable: true, unique: true })
+  previousRefreshTokenHash: string | null = null;
+
+  @Property({ type: "datetime", nullable: true })
+  rotatedAt: Date | null = null;
 
   @Property({ type: "text", nullable: true })
   userAgent: string | null = null;

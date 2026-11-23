@@ -2,7 +2,8 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 
-import { HOME_PATH } from "../auth.constants";
+import { ROUTES } from "@/shared/config/routes.config";
+
 import { getCurrentUser } from "../lib/getCurrentUser";
 
 interface GuestGuardProps {
@@ -21,7 +22,7 @@ async function GuestGate({ children }: GuestGuardProps) {
   const user = await getCurrentUser();
 
   if (user) {
-    redirect(HOME_PATH);
+    redirect(ROUTES.home);
   }
 
   return children;

@@ -1,12 +1,11 @@
+import type { Route } from "next";
 import { type NextRequest, NextResponse } from "next/server";
 
-import {
-  LOGIN_PATH,
-  REDIRECT_PARAM,
-  SESSION_COOKIE_NAME,
-} from "@/features/auth";
+import { REDIRECT_PARAM, SESSION_COOKIE_NAME } from "@/features/auth";
+import { refreshSessionCookies } from "@/features/auth/server";
+import { ROUTES } from "@/shared/config/routes.config";
 
-const PROTECTED_PATHS: string[] = ["/profile"];
+const PROTECTED_PATHS: Route[] = [ROUTES.profile];
 
 function isProtectedPath(pathname: string) {
   return PROTECTED_PATHS.some(
@@ -14,16 +13,39 @@ function isProtectedPath(pathname: string) {
   );
 }
 
-export function proxy(request: NextRequest) {
+function createLoginRedirect(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const loginUrl = new URL(ROUTES.login, request.url);
+  loginUrl.searchParams.set(REDIRECT_PARAM, pathname + search);
+  return NextResponse.redirect(loginUrl);
+}
 
-  if (!isProtectedPath(pathname) || request.cookies.has(SESSION_COOKIE_NAME)) {
+function continueRequest(request: NextRequest, setCookies: string[]) {
+  if (setCookies.length === 0) {
     return NextResponse.next();
   }
 
-  const loginUrl = new URL(LOGIN_PATH, request.url);
-  loginUrl.searchParams.set(REDIRECT_PARAM, pathname + search);
-  return NextResponse.redirect(loginUrl);
+  return NextResponse.next({
+    request: { headers: new Headers(request.headers) },
+  });
+}
+
+export async function proxy(request: NextRequest) {
+  const setCookies = await refreshSessionCookies(request);
+
+  const needsLogin =
+    isProtectedPath(request.nextUrl.pathname) &&
+    !request.cookies.has(SESSION_COOKIE_NAME);
+
+  const response = needsLogin
+    ? createLoginRedirect(request)
+    : continueRequest(request, setCookies);
+
+  for (const setCookie of setCookies) {
+    response.headers.append("set-cookie", setCookie);
+  }
+
+  return response;
 }
 
 export const config = {
