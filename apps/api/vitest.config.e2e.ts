@@ -20,6 +20,9 @@ export default defineConfig({
       // A fixed test-only key (not a real secret): tokens signed in one run
       // are verifiable in the same run, whatever .env contains.
       JWT_SECRET: "e2e-test-secret-that-is-at-least-32-chars",
+      // Fake values that only pass env validation: e2e tests never call Stripe.
+      STRIPE_SECRET_KEY: "sk_test_e2e",
+      STRIPE_WEBHOOK_SECRET: "whsec_e2e",
     },
     globalSetup: ["./test/global-setup.ts"],
     // All e2e files share one database: run them one at a time, or one

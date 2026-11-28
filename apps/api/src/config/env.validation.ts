@@ -4,6 +4,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsString,
+  Matches,
   Max,
   Min,
   MinLength,
@@ -48,6 +49,14 @@ export class EnvironmentVariables {
   @Min(1)
   @Max(90)
   REFRESH_TTL_DAYS: number = 30;
+
+  // Test mode only: a live key (sk_live_) would move real money.
+  @Matches(/^sk_test_/)
+  STRIPE_SECRET_KEY: string;
+
+  // Signing secret of the webhook endpoint (`stripe listen` prints one).
+  @Matches(/^whsec_/)
+  STRIPE_WEBHOOK_SECRET: string;
 }
 
 export function validateEnv(
