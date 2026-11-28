@@ -98,12 +98,10 @@ export class JwtStrategy {
 
       return {
         access: await this.issueAccessToken(session, now),
-        // Not rotated: a parallel refresh with this token committed first.
         refresh: isRotated ? refresh : null,
       };
     }
 
-    // The previous token: it has already been rotated.
     const isWithinGrace =
       session.rotatedAt !== null &&
       now - session.rotatedAt.getTime() < REUSE_GRACE_MS;

@@ -2,7 +2,6 @@ import { History, User } from "lucide-react";
 import Image from "next/image";
 
 import { AuthUserMenu } from "@/features/auth";
-import { AuthUserHydrator } from "@/features/auth/server";
 import mascotLogo from "@/shared/assets/mascot-logo.png";
 import textLogo from "@/shared/assets/text-logo.png";
 import { Button } from "@/shared/ui/button";
@@ -29,9 +28,7 @@ export function Header() {
           <Button size={"icon"} variant={"secondary"}>
             <User />
           </Button>
-          <AuthUserHydrator fallback={<div className="h-8 w-20" />}>
-            <AuthUserMenu />
-          </AuthUserHydrator>
+          <AuthUserMenu />
         </div>
       </Container>
     </header>

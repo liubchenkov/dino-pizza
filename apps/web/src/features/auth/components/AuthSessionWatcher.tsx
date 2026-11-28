@@ -1,18 +1,19 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect } from "react";
+import { useEffect } from "react";
 
 import { getHttpStatus } from "@/shared/api/getHttpStatus";
 import { ROUTES } from "@/shared/config/routes.config";
 
 import { AUTH_QUERIES } from "../auth.queries";
 
-interface AuthSessionWatcherProps {
-  children: ReactNode;
-}
-
-export function AuthSessionWatcher({ children }: AuthSessionWatcherProps) {
+/**
+ * Mount once per protected layout; renders nothing. Sends the user to login
+ * when the session is gone: no session on load (/auth/me → null) or a 401
+ * from ANY query or mutation later.
+ */
+export function AuthSessionWatcher() {
   const queryClient = useQueryClient();
   const { data: user } = useQuery(AUTH_QUERIES.me());
 
@@ -51,5 +52,5 @@ export function AuthSessionWatcher({ children }: AuthSessionWatcherProps) {
     }
   }, [user]);
 
-  return children;
+  return null;
 }

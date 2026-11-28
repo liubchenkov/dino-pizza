@@ -5,4 +5,5 @@ export const ROUTES = {
   login: "/login",
   register: "/register",
   profile: "/profile",
+  checkout: "/checkout",
 } as const satisfies Record<string, Route>;

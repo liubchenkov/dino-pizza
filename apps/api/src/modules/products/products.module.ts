@@ -9,5 +9,6 @@ import { ProductsService } from "./products.service.js";
   imports: [MikroOrmModule.forFeature([Product])],
   controllers: [ProductsController],
   providers: [ProductsService],
+  exports: [ProductsService],
 })
 export class ProductsModule {}

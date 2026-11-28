@@ -3,6 +3,7 @@ import { defineConfig } from "@mikro-orm/postgresql";
 import { SeedManager } from "@mikro-orm/seeder";
 
 import { AuthSession } from "@/modules/auth/sessions/auth-session.entity.js";
+import { CartItem } from "@/modules/cart/cart-item.entity.js";
 import { ProductIngredient } from "@/modules/products/entities/product-ingredient.entity.js";
 import { ProductOption } from "@/modules/products/entities/product-option.entity.js";
 import { ProductSize } from "@/modules/products/entities/product-size.entity.js";
@@ -21,6 +22,7 @@ export function createOrmConfig(clientUrl: string) {
       ProductSize,
       ProductOption,
       ProductIngredient,
+      CartItem,
     ],
     extensions: [Migrator, SeedManager],
     migrations: {

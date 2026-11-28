@@ -1,3 +1,5 @@
+import { NotFoundException } from "@nestjs/common";
+
 import type { ProductResponseDto } from "./dto/product-response.dto.js";
 import type { Product } from "./entities/product.entity.js";
 import { ProductMapper } from "./product.mapper.js";
@@ -6,8 +8,10 @@ import { ProductsService } from "./products.service.js";
 
 describe("ProductsService", () => {
   const findAllWithPrice = vi.fn();
+  const findCheapestSizeId = vi.fn();
   const service = new ProductsService({
     findAllWithPrice,
+    findCheapestSizeId,
   } as unknown as ProductRepository);
   // The mapping itself is covered by product.mapper.spec.ts; serialize()
   // needs real entities, so here the mapper is replaced.
@@ -31,6 +35,26 @@ describe("ProductsService", () => {
 
       expect(findAllWithPrice).toHaveBeenCalledOnce();
       expect(toResponseArray).toHaveBeenCalledWith(products);
+    });
+  });
+
+  describe("getDefaultSizeId", () => {
+    it("returns the id of the cheapest size", async () => {
+      findCheapestSizeId.mockResolvedValue("size-1");
+
+      await expect(service.getDefaultSizeId("product-1")).resolves.toBe(
+        "size-1",
+      );
+
+      expect(findCheapestSizeId).toHaveBeenCalledWith("product-1");
+    });
+
+    it("throws 404 when the product is unknown or has no sizes", async () => {
+      findCheapestSizeId.mockResolvedValue(null);
+
+      await expect(service.getDefaultSizeId("product-1")).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

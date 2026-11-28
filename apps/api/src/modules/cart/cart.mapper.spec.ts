@@ -1,0 +1,96 @@
+import { MikroORM } from "@mikro-orm/postgresql";
+
+import { createOrmConfig } from "@/database/orm.config.js";
+import { ProductSize } from "@/modules/products/entities/product-size.entity.js";
+import { Product } from "@/modules/products/entities/product.entity.js";
+import { User } from "@/modules/users/user.entity.js";
+
+import { CartItem } from "./cart-item.entity.js";
+import type { CartItemWithProduct } from "./cart-item.repository.js";
+import { CartMapper } from "./cart.mapper.js";
+import { CartItemResponseDto } from "./dto/cart-item-response.dto.js";
+import { CartResponseDto } from "./dto/cart-response.dto.js";
+
+describe("CartMapper", () => {
+  let orm: MikroORM;
+
+  beforeAll(async () => {
+    orm = await MikroORM.init(
+      createOrmConfig("postgresql://unused@localhost/unused"),
+    );
+  });
+
+  afterAll(async () => {
+    await orm.close();
+  });
+
+  function makeItem(): CartItemWithProduct {
+    const em = orm.em.fork();
+    const user = em.create(User, { firstname: "Alice", email: "a@mail.com" });
+    const product = em.create(Product, {
+      category: "pizza",
+      name: "Margherita",
+      description: "Tomato sauce, mozzarella",
+      img: "https://cdn.example.com/margherita.png",
+      calories: 250,
+      protein: "10 g",
+      totalFat: "9 g",
+      carbohydrates: "30 g",
+      sodium: "500 mg",
+    });
+    const productSize = em.create(ProductSize, {
+      product,
+      type: "small",
+      price: 1999,
+      volume: 0,
+    });
+
+    return em.create(CartItem, {
+      user,
+      productSize,
+      quantity: 3,
+    }) as CartItemWithProduct;
+  }
+
+  describe("toResponse", () => {
+    it("flattens each item and passes the totals through", () => {
+      const item = makeItem();
+
+      const result = CartMapper.toResponse([item], {
+        totalQuantity: 3,
+        totalPrice: 5997,
+      });
+
+      expect(result).toStrictEqual(
+        Object.assign(new CartResponseDto(), {
+          items: [
+            Object.assign(new CartItemResponseDto(), {
+              id: item.id,
+              productId: item.productSize.getEntity().product.id,
+              name: "Margherita",
+              img: "https://cdn.example.com/margherita.png",
+              size: "small",
+              unitPrice: 1999,
+              quantity: 3,
+              linePrice: 5997,
+            }),
+          ],
+          totalQuantity: 3,
+          totalPrice: 5997,
+        }),
+      );
+    });
+
+    it("returns an empty cart for no items", () => {
+      expect(
+        CartMapper.toResponse([], { totalQuantity: 0, totalPrice: 0 }),
+      ).toStrictEqual(
+        Object.assign(new CartResponseDto(), {
+          items: [],
+          totalQuantity: 0,
+          totalPrice: 0,
+        }),
+      );
+    });
+  });
+});

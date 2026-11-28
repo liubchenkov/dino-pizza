@@ -87,7 +87,8 @@ Request flow: Controller → Service → Repository. No layer is skipped.
     and may return entities.
   - An entity never reaches a controller or a response.
 - **Repository**: all DB access. Returns entities. No business rules.
-  Services never use the ORM client or the EntityManager directly.
+  Services never use the ORM client or the EntityManager directly, except
+  `em.transactional()` (see "Writing data and transactions").
 
 ## DTOs
 
@@ -153,7 +154,7 @@ Request flow: Controller → Service → Repository. No layer is skipped.
 - `POST /auth/refresh` rotates: every refresh token works once
   (RFC 9700 §4.14). The rotation is an atomic compare-and-set on the session
   row (`WHERE refresh_token_hash = <used hash>`), so `AuthService.refresh`
-  is `@Transactional()`. A parallel refresh with the same token (parallel
+  runs it in `em.transactional()`. A parallel refresh with the same token (parallel
   tabs, or the web proxy and the browser) that loses the race, or the
   previous token within a 10-second grace window, gets only a new access
   token: the winner has already set the new `rt` in the shared cookie jar,
@@ -222,19 +223,25 @@ ORM is MikroORM 7.
 
 ### Writing data and transactions
 
-- Services save with `repo.persist(entity).flush()`.
+- Services save with `repo.persist(entity).flush()` and delete with
+  `repo.remove(entity).flush()`.
 - `flush()` writes the whole Unit of Work in one transaction.
   A service method that changes data flushes ONCE, at its end.
 - A use case that calls several such methods, or mixes `flush()` with atomic
-  SQL (e.g. register + login), gets `@Transactional()` on the service method
-  that runs it. The decorator joins the current request context and needs
-  no EntityManager in the service. Inner `flush()` calls then commit
-  together with the outer transaction.
+  SQL (e.g. register + login), runs in `this.em.transactional(() => ...)` in
+  the service method that runs it: the only EntityManager call a service
+  makes. It puts a forked EntityManager into the transaction context, so
+  repositories join it with no changes. Inner `flush()` calls then commit
+  together with the outer transaction. Not `@Transactional()`: the explicit
+  call shows the transaction boundary in the code and needs no decorator mock
+  in unit tests.
 - Counters (e.g. `view_count`) change only through a repository method
   that runs atomic SQL (`SET view_count = view_count + 1`).
   A read-modify-flush cycle loses concurrent updates.
   Atomic SQL bypasses the Unit of Work: do not also set that field on a
   loaded entity in the same request.
+  The same goes for "add or increment": `CartItemRepository.addOrIncrement`
+  is one `INSERT ... ON CONFLICT ... DO UPDATE`, not find + increment + flush.
 
 ### Migrations
 

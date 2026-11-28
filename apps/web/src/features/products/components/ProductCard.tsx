@@ -5,7 +5,11 @@ import type { ReactNode } from "react";
 import { formatPrice } from "@/shared/lib/formatPrice";
 import { Button } from "@/shared/ui/button";
 
-import type { Product, ProductIcon } from "../products.types";
+import type {
+  Product,
+  ProductActionRenderer,
+  ProductIcon,
+} from "../products.types";
 
 const iconComponents = {
   flame: (
@@ -21,9 +25,11 @@ const iconComponents = {
 
 type ProductCardProps = {
   product: Product;
+  /** Without it the card shows a price button that does nothing. */
+  renderAction?: ProductActionRenderer;
 };
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, renderAction }: ProductCardProps) {
   return (
     <article className="flex flex-col items-center gap-3">
       <div className="relative flex h-49.5 w-full items-end rounded-[1.5rem] bg-secondary">
@@ -57,10 +63,17 @@ export function ProductCard({ product }: ProductCardProps) {
         {product.title}
       </h3>
 
-      <Button variant="secondary" className="h-10 w-full justify-between px-6">
-        от {formatPrice(product.priceFrom)}
-        <Plus />
-      </Button>
+      {renderAction ? (
+        renderAction(product)
+      ) : (
+        <Button
+          variant="secondary"
+          className="h-10 w-full justify-between px-6"
+        >
+          от {formatPrice(product.priceFrom)}
+          <Plus />
+        </Button>
+      )}
     </article>
   );
 }

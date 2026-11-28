@@ -4,6 +4,7 @@ import { ConfigModule } from "@nestjs/config";
 import { validateEnv } from "@/config/env.validation.js";
 import { DatabaseModule } from "@/database/database.module.js";
 import { AuthModule } from "@/modules/auth/auth.module.js";
+import { CartModule } from "@/modules/cart/cart.module.js";
 import { ProductsModule } from "@/modules/products/products.module.js";
 import { UsersModule } from "@/modules/users/users.module.js";
 
@@ -17,6 +18,7 @@ import { AppService } from "./app.service.js";
     UsersModule,
     AuthModule,
     ProductsModule,
+    CartModule,
   ],
   controllers: [AppController],
   providers: [AppService],

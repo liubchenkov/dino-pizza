@@ -1,3 +1,4 @@
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { ConflictException, UnauthorizedException } from "@nestjs/common";
 
 import type { UserResponseDto } from "@/modules/users/dto/user-response.dto.js";
@@ -12,12 +13,6 @@ import type { RegisterDto } from "./dto/register.dto.js";
 import type { JwtStrategy } from "./jwt/jwt.strategy.js";
 import type { PasswordService } from "./password/password.service.js";
 
-// No RequestContext in a unit test: the real decorator would throw.
-// The transaction itself is covered by the e2e test.
-vi.mock("@mikro-orm/decorators/legacy", () => ({
-  Transactional: () => () => undefined,
-}));
-
 describe("AuthService", () => {
   const findByEmail = vi.fn();
   const findById = vi.fn();
@@ -28,6 +23,7 @@ describe("AuthService", () => {
   const createSession = vi.fn();
   const revoke = vi.fn();
   const refresh = vi.fn();
+  const transactional = vi.fn();
 
   const service = new AuthService(
     {
@@ -38,6 +34,7 @@ describe("AuthService", () => {
     } as unknown as UsersService,
     { hash, verify } as unknown as PasswordService,
     { createSession, revoke, refresh } as unknown as JwtStrategy,
+    { transactional } as unknown as EntityManager,
   );
 
   const toResponse = vi.spyOn(UserMapper, "toResponse");
@@ -50,6 +47,7 @@ describe("AuthService", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    transactional.mockImplementation((cb: () => unknown) => cb());
     toResponse.mockReturnValue({} as UserResponseDto);
   });
 
@@ -236,6 +234,15 @@ describe("AuthService", () => {
 
       expect(refresh).toHaveBeenCalledExactlyOnceWith("refresh-token", meta);
       expect(result).toBe(tokens);
+    });
+
+    it("rotates only inside the transaction callback", async () => {
+      transactional.mockImplementation(async () => null);
+
+      await service.refresh("refresh-token", meta);
+
+      expect(transactional).toHaveBeenCalledOnce();
+      expect(refresh).not.toHaveBeenCalled();
     });
 
     // A throw would roll back the session revoked on token reuse.

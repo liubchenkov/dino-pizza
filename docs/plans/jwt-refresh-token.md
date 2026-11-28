@@ -97,7 +97,7 @@ The `RefreshToken` entity lives in `auth/sessions/`.
 
 Step 3 must be atomic: a read-check-write would let two parallel requests with the same
 token both pass (the same race as the "Counters" rule in the api architecture doc).
-Atomic SQL plus `flush()` in one use case → `@Transactional()` on `AuthService.refresh`.
+Atomic SQL plus `flush()` in one use case → `AuthService.refresh` wraps it in `em.transactional()`.
 
 ## `JwtStrategy` methods
 
@@ -177,7 +177,7 @@ remove the session revoke on reuse; remove the `revokedAt` check. Tests must fai
 3. Request meta (ip, user agent) back into `login`; `forFeature([AuthSession])` back into `AuthModule`.
 4. `JwtStrategy`: `sid`, `createSession` with a session row, `refresh`, `revoke`.
    Update the e2e test "does not invalidate a copy of the token taken before logout".
-5. `AuthService.refresh` (`@Transactional`), endpoint, cookies.
+5. `AuthService.refresh` (`em.transactional()`), endpoint, cookies.
 6. api tests + mutations.
 7. Web: `proxy.ts`, `http.api.ts`.
 8. Docs: `apps/api/docs/architecture.md` (refresh, `sid`), `apps/web/docs/architecture.md`

@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 
 import type { ProductResponseDto } from "./dto/product-response.dto.js";
 import { ProductMapper } from "./product.mapper.js";
@@ -12,5 +12,15 @@ export class ProductsService {
     const products = await this.products.findAllWithPrice();
 
     return ProductMapper.toResponseArray(products);
+  }
+
+  /** The size a product is ordered in from the menu: the cheapest one, shown as "от …". */
+  async getDefaultSizeId(productId: string): Promise<string> {
+    const sizeId = await this.products.findCheapestSizeId(productId);
+    if (!sizeId) {
+      throw new NotFoundException("Product not found");
+    }
+
+    return sizeId;
   }
 }

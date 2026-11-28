@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { Heading } from "@/shared/ui/heading";
 
-import type { ProductCategory } from "../products.types";
+import type { ProductActionRenderer, ProductCategory } from "../products.types";
 import { ProductCard } from "./ProductCard";
 import { ProductPromoCard } from "./ProductPromoCard";
 
@@ -10,9 +10,14 @@ type ProductSectionProps = {
   category: ProductCategory;
   /** Placed in the extra right column, next to the first row of cards. */
   aside?: ReactNode;
+  renderProductAction?: ProductActionRenderer;
 };
 
-export function ProductSection({ category, aside }: ProductSectionProps) {
+export function ProductSection({
+  category,
+  aside,
+  renderProductAction,
+}: ProductSectionProps) {
   return (
     <section id={category.id} className="flex scroll-mt-6 flex-col gap-6">
       <Heading
@@ -34,7 +39,11 @@ export function ProductSection({ category, aside }: ProductSectionProps) {
           product.isPromo ? (
             <ProductPromoCard key={product.id} product={product} />
           ) : (
-            <ProductCard key={product.id} product={product} />
+            <ProductCard
+              key={product.id}
+              product={product}
+              renderAction={renderProductAction}
+            />
           ),
         )}
 

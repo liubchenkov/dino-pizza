@@ -1,4 +1,4 @@
-import { Transactional } from "@mikro-orm/decorators/legacy";
+import { EntityManager } from "@mikro-orm/postgresql";
 import {
   ConflictException,
   Injectable,
@@ -20,6 +20,7 @@ export class AuthService {
     private readonly usersService: UsersService,
     private readonly passwordService: PasswordService,
     private readonly jwtStrategy: JwtStrategy,
+    private readonly em: EntityManager,
   ) {}
 
   async me(userId: string) {
@@ -74,12 +75,13 @@ export class AuthService {
     return { user: UserMapper.toResponse(user), tokens };
   }
 
-  @Transactional()
   async refresh(
     refreshToken: string,
     meta: SessionMeta,
   ): Promise<RefreshedTokens | null> {
-    return this.jwtStrategy.refresh(refreshToken, meta);
+    return this.em.transactional(() =>
+      this.jwtStrategy.refresh(refreshToken, meta),
+    );
   }
 
   async logout(sessionId: string) {

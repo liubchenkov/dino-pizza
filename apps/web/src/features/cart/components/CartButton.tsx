@@ -1,18 +1,28 @@
+"use client";
+
 import { ShoppingBasket } from "lucide-react";
 
 import { formatPrice } from "@/shared/lib/formatPrice";
 import { Button } from "@/shared/ui/button";
+import { Drawer, DrawerTrigger } from "@/shared/ui/drawer";
 
-type CartButtonProps = {
-  /** Cart total in grosze. */
-  total: number;
-};
+import { useCartButton } from "../hooks/useCartButton";
+import { CartDrawer } from "./CartDrawer";
 
-export function CartButton({ total }: CartButtonProps) {
+export function CartButton() {
+  const { state, functions } = useCartButton();
+
   return (
-    <Button className="h-13 gap-2 px-6">
-      <ShoppingBasket />
-      {formatPrice(total)}
-    </Button>
+    <Drawer
+      swipeDirection="right"
+      open={state.open}
+      onOpenChange={functions.onOpenChange}
+    >
+      <DrawerTrigger render={<Button className="h-13 gap-2 px-6" />}>
+        <ShoppingBasket />
+        {formatPrice(state.totalPrice)}
+      </DrawerTrigger>
+      <CartDrawer cart={state.cart} onCheckout={functions.onCheckout} />
+    </Drawer>
   );
 }
