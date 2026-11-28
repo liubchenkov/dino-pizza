@@ -70,6 +70,18 @@ describe("CartService", () => {
     });
   });
 
+  describe("getItemsWithProducts", () => {
+    it("returns the user's item entities without mapping them", async () => {
+      const items = [makeItem(1999, 2)];
+      findByUser.mockResolvedValue(items);
+
+      await expect(service.getItemsWithProducts("user-1")).resolves.toBe(items);
+
+      expect(findByUser).toHaveBeenCalledWith("user-1");
+      expect(toResponse).not.toHaveBeenCalled();
+    });
+  });
+
   describe("addItem", () => {
     it("adds the product's default size and returns the cart", async () => {
       getDefaultSizeId.mockResolvedValue("size-1");

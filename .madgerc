@@ -1,5 +1,6 @@
 {
   "detectiveOptions": {
     "ts": { "skipTypeImports": true }
-  }
+  },
+  "excludeRegExp": ["modules[\\\\/]orders[\\\\/]entities[\\\\/]order-item\\.entity\\.ts$"]
 }

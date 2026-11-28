@@ -1,0 +1,22 @@
+import { Body, Controller, Get, Param, Post } from "@nestjs/common";
+
+import { CurrentUserId } from "@/common/decorators/current-user-id.decorator.js";
+
+import { OrderParamsDto } from "./dto/order-params.dto.js";
+import { PlaceOrderDto } from "./dto/place-order.dto.js";
+import { OrdersService } from "./orders.service.js";
+
+@Controller("orders")
+export class OrdersController {
+  constructor(private readonly ordersService: OrdersService) {}
+
+  @Post()
+  placeOrder(@CurrentUserId() userId: string, @Body() dto: PlaceOrderDto) {
+    return this.ordersService.placeOrder(userId, dto);
+  }
+
+  @Get(":orderId")
+  getOrder(@CurrentUserId() userId: string, @Param() params: OrderParamsDto) {
+    return this.ordersService.getOrder(userId, params.orderId);
+  }
+}

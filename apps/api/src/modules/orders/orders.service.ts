@@ -1,0 +1,82 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+
+import { CartService } from "@/modules/cart/cart.service.js";
+
+import type { OrderResponseDto } from "./dto/order-response.dto.js";
+import type { PlaceOrderResponseDto } from "./dto/place-order-response.dto.js";
+import type { PlaceOrderDto } from "./dto/place-order.dto.js";
+import { OrderMapper } from "./order.mapper.js";
+import { OrderRepository } from "./order.repository.js";
+import { ORDER_MIN_TOTAL_PRICE } from "./orders.constants.js";
+
+@Injectable()
+export class OrdersService {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly cartService: CartService,
+  ) {}
+
+  /** Snapshots the cart into a new order; prices come from the DB, never from the client. */
+  async placeOrder(
+    userId: string,
+    dto: PlaceOrderDto,
+  ): Promise<PlaceOrderResponseDto> {
+    const cartItems = await this.cartService.getItemsWithProducts(userId);
+    if (cartItems.length === 0) {
+      throw new BadRequestException("Cart is empty");
+    }
+
+    const items = cartItems.map((cartItem) => {
+      const size = cartItem.productSize.getEntity();
+
+      return {
+        productSize: cartItem.productSize,
+        name: size.product.getEntity().name,
+        size: size.type,
+        unitPrice: size.price,
+        quantity: cartItem.quantity,
+      };
+    });
+    const totalPrice = items.reduce(
+      (total, item) => total + item.unitPrice * item.quantity,
+      0,
+    );
+    if (totalPrice < ORDER_MIN_TOTAL_PRICE) {
+      throw new BadRequestException(
+        `Order total must be at least ${ORDER_MIN_TOTAL_PRICE} grosze`,
+      );
+    }
+
+    const order = this.orders.create({
+      user: userId,
+      phone: dto.phone,
+      address: {
+        street: dto.address.street,
+        house: dto.address.house,
+        apartment: dto.address.apartment ?? null,
+        courierComment: dto.address.courierComment ?? null,
+      },
+      totalPrice,
+      items,
+    });
+    await this.orders.persist(order).flush();
+
+    return OrderMapper.toPlaceOrderResponse(order);
+  }
+
+  async getOrder(userId: string, orderId: string): Promise<OrderResponseDto> {
+    const order = await this.orders.findOneWithItemsByIdAndUser(
+      orderId,
+      userId,
+    );
+    if (!order) {
+      throw new NotFoundException("Order not found");
+    }
+
+    return OrderMapper.toResponse(order);
+  }
+}

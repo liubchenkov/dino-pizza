@@ -11,5 +11,6 @@ import { CartService } from "./cart.service.js";
   imports: [MikroOrmModule.forFeature([CartItem]), ProductsModule],
   controllers: [CartController],
   providers: [CartService],
+  exports: [CartService],
 })
 export class CartModule {}
