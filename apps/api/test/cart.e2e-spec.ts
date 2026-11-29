@@ -9,7 +9,6 @@ import { configureApp } from "@/app.setup.js";
 import { ProductSize } from "@/modules/products/entities/product-size.entity.js";
 import { Product } from "@/modules/products/entities/product.entity.js";
 
-// "sid=abc; Path=/; ..." → "sid=abc": what a browser sends back.
 const sessionCookieOf = (res: request.Response): string => {
   const header = res.headers["set-cookie"] as unknown as string[];
   return header.find((cookie) => cookie.startsWith("sid="))!.split(";")[0];
@@ -41,7 +40,6 @@ describe("Cart (e2e)", () => {
 
   const http = () => request(app.getHttpServer());
 
-  // Registers a user, logs in and returns the cookie a browser would send.
   const loggedIn = async (email = "alice@mail.com"): Promise<string> => {
     const credentials = { email, password: "password123" };
     await http()
@@ -56,7 +54,6 @@ describe("Cart (e2e)", () => {
     return sessionCookieOf(res);
   };
 
-  // Saves a pizza with one size per price and returns the product id.
   const seedProduct = async (
     name: string,
     sizes: { type: string; price: number }[],

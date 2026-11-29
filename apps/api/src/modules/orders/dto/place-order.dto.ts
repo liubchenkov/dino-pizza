@@ -46,7 +46,6 @@ export class PlaceOrderDto implements PlaceOrderRequest {
   @IsPhoneNumber("PL")
   phone!: string;
 
-  // @IsObject: without it ValidateNested lets a missing or primitive value through.
   @IsObject()
   @ValidateNested()
   @Type(() => DeliveryAddressDto)

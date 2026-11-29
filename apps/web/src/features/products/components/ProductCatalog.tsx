@@ -11,12 +11,8 @@ import { ProductBanner } from "./ProductBanner";
 import { ProductCatalogSkeleton } from "./ProductCatalogSkeleton";
 import { ProductSection } from "./ProductSection";
 
-/** `category` of a pizza in the API. */
 const API_PIZZA_CATEGORY = "pizza";
 
-// The pizzas come from the API at request time (not cached: the menu is
-// always fresh, and the build needs no running API), so the catalog
-// streams in behind a skeleton. The other categories are still static.
 type ProductCatalogProps = {
   renderProductAction?: ProductActionRenderer;
 };

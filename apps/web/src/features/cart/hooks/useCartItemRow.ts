@@ -12,9 +12,6 @@ interface UseCartItemRowParams {
 export function useCartItemRow({ item }: UseCartItemRowParams) {
   const update = useUpdateCartItem();
   const remove = useRemoveCartItem();
-  // PATCH sends an absolute quantity computed from the cached one: blocking
-  // the row until the answer arrives keeps fast clicks from overwriting
-  // each other.
   const pending = update.state.pending || remove.state.pending;
 
   const setQuantity = (quantity: number) =>

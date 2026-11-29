@@ -23,9 +23,6 @@ import { ORDER_STATUSES } from "../orders.constants.js";
 import { DeliveryAddress } from "./delivery-address.embeddable.js";
 import { OrderItem } from "./order-item.entity.js";
 
-// Imports OrderItem and is imported by it: MikroORM 7 takes no entity names
-// as strings. Safe because both sides read the class only inside `() =>`;
-// .madgerc excludes order-item.entity.ts for this cycle.
 @Entity({ tableName: "orders", repository: () => OrderRepository })
 export class Order {
   [EntityRepositoryType]?: OrderRepository;
@@ -40,7 +37,6 @@ export class Order {
   @Enum({ items: ORDER_STATUSES })
   status: OrderStatus = "pending_payment";
 
-  /** In grosze. */
   @Property({ type: "integer" })
   totalPrice: number;
 

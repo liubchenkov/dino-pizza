@@ -32,7 +32,6 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   DATABASE_URL: string;
 
-  // HS256 key: at least 256 bits (RFC 7518 §3.2).
   @IsString()
   @MinLength(32)
   JWT_SECRET: string;
@@ -43,18 +42,15 @@ export class EnvironmentVariables {
   @Max(60)
   JWT_ACCESS_TTL_MINUTES: number = 15;
 
-  // Lifetime of a login (AuthSession) and of each refresh token in it.
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(90)
   REFRESH_TTL_DAYS: number = 30;
 
-  // Test mode only: a live key (sk_live_) would move real money.
   @Matches(/^sk_test_/)
   STRIPE_SECRET_KEY: string;
 
-  // Signing secret of the webhook endpoint (`stripe listen` prints one).
   @Matches(/^whsec_/)
   STRIPE_WEBHOOK_SECRET: string;
 }

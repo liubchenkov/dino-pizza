@@ -8,7 +8,6 @@ import { ProductPromoCard } from "./ProductPromoCard";
 
 type ProductSectionProps = {
   category: ProductCategory;
-  /** Placed in the extra right column, next to the first row of cards. */
   aside?: ReactNode;
   renderProductAction?: ProductActionRenderer;
 };
@@ -29,11 +28,6 @@ export function ProductSection({
         {category.title}
       </Heading>
 
-      {/* lg: 4 card columns + the aside column. Every 4th card starts a new
-          row in column 1, so cards never flow into the aside column.
-          nth-of-type counts only the cards (<article>), not the aside
-          (<div>): with nth-child the aside itself was caught by 4n+1
-          whenever it came right after 4n cards, and moved to column 1. */}
       <div className="grid grid-cols-2 items-start gap-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-[repeat(4,184px)_272px] lg:[&>article:nth-of-type(4n+1)]:col-start-1">
         {category.items.map((product) =>
           product.isPromo ? (

@@ -71,8 +71,7 @@ Migration and seed scripts change the database: ask before running them (see bel
 
 ## Code comments
 
-- Comment only code whose purpose a reader cannot work out by reading it: a non-obvious reason, a trade-off, a race, a workaround, a spec reference (e.g. `RFC 9700 §4.14`).
-- One or two short lines. No file headers, no comments that restate the code, no essays.
+- No comments in code (including JSDoc) unless I ask for a specific one.
 - Explanations for me go in the chat, not in comments.
 
 ## Ports

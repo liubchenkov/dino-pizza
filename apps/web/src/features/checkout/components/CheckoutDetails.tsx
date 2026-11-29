@@ -20,7 +20,6 @@ export function CheckoutDetails({
         <Text weight="medium" className="text-muted-foreground">
           Адрес доставки
         </Text>
-        {/* There is no addresses API yet: the picker is shown but inert. */}
         <button
           type="button"
           disabled

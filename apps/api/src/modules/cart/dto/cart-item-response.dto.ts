@@ -1,8 +1,6 @@
 import type { CartItemResponse } from "@khrumko-pizza/types";
 import { Expose, Transform } from "class-transformer";
 
-// The source is a serialized CartItem with `productSize.product` populated;
-// the response flattens it.
 type SerializedCartItem = {
   quantity: number;
   productSize: {

@@ -26,7 +26,6 @@ export class CartService {
     return CartMapper.toResponse(items, getTotals(items));
   }
 
-  /** For other modules (orders): entities, not the response DTO. */
   getItemsWithProducts(userId: string): Promise<CartItemWithProduct[]> {
     return this.cartItems.findByUser(userId);
   }

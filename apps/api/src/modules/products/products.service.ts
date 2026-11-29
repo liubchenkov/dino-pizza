@@ -14,7 +14,6 @@ export class ProductsService {
     return ProductMapper.toResponseArray(products);
   }
 
-  /** The size a product is ordered in from the menu: the cheapest one, shown as "от …". */
   async getDefaultSizeId(productId: string): Promise<string> {
     const sizeId = await this.products.findCheapestSizeId(productId);
     if (!sizeId) {

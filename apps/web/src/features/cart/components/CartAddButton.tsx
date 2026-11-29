@@ -9,12 +9,9 @@ import { useAddCartItem } from "../hooks/useAddCartItem";
 
 type CartAddButtonProps = {
   productId: string;
-  /** In grosze. */
   priceFrom: number;
 };
 
-// The markup must not depend on the user: the server renders it without one,
-// and React does not patch attributes that differ at hydration.
 export function CartAddButton({ productId, priceFrom }: CartAddButtonProps) {
   const { state, functions } = useAddCartItem();
 

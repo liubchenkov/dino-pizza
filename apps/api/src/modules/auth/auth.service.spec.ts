@@ -208,8 +208,6 @@ describe("AuthService", () => {
       expect(result).toBe(response);
     });
 
-    // The session is alive but its user was deleted: the identity is gone,
-    // so this is 401, not 404.
     it("throws 401 when the user no longer exists", async () => {
       findById.mockResolvedValue(null);
 
@@ -245,7 +243,6 @@ describe("AuthService", () => {
       expect(refresh).not.toHaveBeenCalled();
     });
 
-    // A throw would roll back the session revoked on token reuse.
     it("returns null instead of throwing when the token is rejected", async () => {
       refresh.mockResolvedValue(null);
 

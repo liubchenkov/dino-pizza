@@ -25,7 +25,6 @@ const iconComponents = {
 
 type ProductCardProps = {
   product: Product;
-  /** Without it the card shows a price button that does nothing. */
   renderAction?: ProductActionRenderer;
 };
 
@@ -34,7 +33,6 @@ export function ProductCard({ product, renderAction }: ProductCardProps) {
     <article className="flex flex-col items-center gap-3">
       <div className="relative flex h-49.5 w-full items-end rounded-[1.5rem] bg-secondary">
         <div className="relative h-48 flex-1 overflow-hidden">
-          {/* The photo is slightly larger than its box, as in the mockup. */}
           <div className="absolute top-0 left-0 h-[101.41%] w-[106.02%]">
             <Image
               src={product.imageUrl}

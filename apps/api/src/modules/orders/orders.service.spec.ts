@@ -25,7 +25,6 @@ describe("OrdersService", () => {
     } as unknown as OrderRepository,
     { getItemsWithProducts } as unknown as CartService,
   );
-  // The mapping itself is covered by order.mapper.spec.ts.
   const toResponse = vi.spyOn(OrderMapper, "toResponse");
   const toPlaceOrderResponse = vi.spyOn(OrderMapper, "toPlaceOrderResponse");
   const orderResponse = { id: "order-1" } as OrderResponseDto;
@@ -135,7 +134,6 @@ describe("OrdersService", () => {
     it("throws 400 for an empty cart and saves nothing", async () => {
       getItemsWithProducts.mockResolvedValue([]);
 
-      // The message tells it apart from the minimum-total check (0 < 200).
       await expect(service.placeOrder("user-1", dto)).rejects.toThrow(
         new BadRequestException("Cart is empty"),
       );

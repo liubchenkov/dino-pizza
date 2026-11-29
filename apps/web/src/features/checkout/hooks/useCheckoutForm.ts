@@ -24,19 +24,14 @@ export function useCheckoutForm() {
   return {
     form: checkoutForm,
     state: {
-      /** `undefined` while the cart is loading. */
       cart,
       isEmpty: cart?.items.length === 0,
-      // The order is placed now: the moment the cart was loaded stands in for
-      // "now" without calling Date during render.
       orderDate: cart ? formatOrderDate(cartUpdatedAt) : undefined,
       paymentMethod,
       payWithoutBinding,
-      // There is no delivery address yet (no addresses API): ordering waits.
       canSubmit: false,
     },
     functions: {
-      // Orders API is not there yet: the submit button stays disabled.
       onSubmit: checkoutForm.handleSubmit(() => undefined),
       setPaymentMethod: (method: PaymentMethod) =>
         checkoutForm.setValue("paymentMethod", method),

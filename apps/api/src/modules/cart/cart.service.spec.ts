@@ -28,7 +28,6 @@ describe("CartService", () => {
     } as unknown as CartItemRepository,
     { getDefaultSizeId } as unknown as ProductsService,
   );
-  // The mapping itself is covered by cart.mapper.spec.ts.
   const toResponse = vi.spyOn(CartMapper, "toResponse");
   const response = { items: [] } as unknown as CartResponseDto;
 

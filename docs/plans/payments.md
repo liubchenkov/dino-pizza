@@ -8,9 +8,10 @@ but inert: the "Картой" / "JB Pay" tiles, the "Новая карта" tile
 (`useCheckoutForm` → `canSubmit: false`). There is no orders API, so there
 is nothing to pay for yet.
 
-Goal: a signed-in user turns the cart into an order and pays by card on
-**our own checkout page** — either with a new card (optionally saved) or with
-one of their saved cards, shown as tiles like in the design.
+Goal: a signed-in user turns the cart into an order on the checkout page and
+pays for it by card on **our own payment page** — either with a new card
+(optionally saved) or with one of their saved cards, chosen on checkout as
+tiles like in the design.
 
 Decisions (agreed):
 
@@ -23,6 +24,38 @@ Decisions (agreed):
 - This plan includes a **minimal orders** module (payment needs an order).
 
 Copy of this file: to `docs/plans/payments.md` (same format as `cart.md`).
+
+## Design
+
+Target look (Figma, Juniors Bootcamp UI kit, copy). All three are one
+narrow column: title, "Оплата сервиса" + PIZZA logo, "Сумма", "Номер
+заказа", a black full-width button and the note "Оплата не является
+реальной, списание денежных средств не производится" (fits test mode).
+
+- [Payment, new card](https://www.figma.com/design/VSGHtqqh8cSEGpVLOsyP08/Juniors-Bootcamp-UI-kit--Copy-?node-id=40017011-1178):
+  "Оплата покупки", grey card block with "Номер карты*", "Срок*", "CVV*",
+  button "Оплатить 1240 ₽".
+- [Payment, saved card](https://www.figma.com/design/VSGHtqqh8cSEGpVLOsyP08/Juniors-Bootcamp-UI-kit--Copy-?node-id=40017011-1230):
+  "Введите CVV-код выбранной карты", a "CVV*" field, the chosen card drawn
+  as a Juniors Bootcamp card ("Карта", "\*0000"), button "Оплатить 1240 ₽".
+- [Payment succeeded](https://www.figma.com/design/VSGHtqqh8cSEGpVLOsyP08/Juniors-Bootcamp-UI-kit--Copy-?node-id=40017011-1205):
+  green check + "Оплата прошла успешно", sum and order number, button
+  "Вернуться на сайт".
+
+The design is a guide, not a spec: build roughly like this, but it may miss
+things. Where it is silent or does not fit the flow below, the plan decides;
+agree on bigger gaps before building them. Known gaps and mismatches:
+
+- It is a **separate payment page** opened after the order exists (it shows
+  the order number), not card fields on the checkout page. The card itself
+  (saved tile or "Новая карта") and "Оплатить без привязки" are still chosen
+  on checkout.
+- Amounts are in ₽: we show **zł** (PLN).
+- "Номер заказа 4391" is a short number: for now we show the order id from
+  the DB (UUID) as is. A friendlier number can come later.
+- Not drawn: card errors / declined card, 3-D Secure (Stripe.js opens its
+  own modal), "processing" while the webhook has not arrived, a failed
+  order, loading states, the delivery address block on checkout.
 
 ## Step 0 — choosing the provider
 
@@ -89,7 +122,13 @@ Two new modules. Direction: `orders → payments`, `orders → cart`.
     → `currency: "pln"`, `customer`, `metadata.orderId`,
     `setup_future_usage: "on_session"` when `saveCard`, `payment_method` when a
     saved card is used (ownership checked first), idempotency key `order-<orderId>`.
+    For a saved card also `payment_method_options.card.require_cvc_recollection: true`:
+    the design asks for the CVV of the chosen card (check the option in the
+    current Stripe docs, "CVC recollection").
     Returns `{ paymentIntentId, clientSecret }`.
+  - `getPaymentIntent(paymentIntentId)` → `stripe.paymentIntents.retrieve`:
+    the payment page gets the client secret from here, so it never travels
+    in a URL.
   - `constructWebhookEvent(rawBody, signature)` → `stripe.webhooks.constructEvent`
     with `STRIPE_WEBHOOK_SECRET`.
 - `PaymentsController`: `GET /api/payments/cards`, `DELETE /api/payments/cards/:id`.
@@ -111,9 +150,13 @@ Two new modules. Direction: `orders → payments`, `orders → cart`.
   2. create order + items from the cart (prices come from the DB, never
      from the client), flush;
   3. `PaymentsService.createPaymentIntent(...)`, store its id on the order;
-  4. return `{ orderId, clientSecret }`.
+  4. return `{ orderId }`.
      Stripe minimum for PLN is 2.00 zł — reject smaller totals.
 - `POST /api/orders`, `GET /api/orders/:id` (scoped by `user_id`, foreign → 404).
+- `GET /api/orders/:id/payment` (same scoping): what the payment page needs —
+  `{ amount, clientSecret, card }`, where `card` is `{ brand, last4 }` of the
+  saved card chosen on checkout or `null` for a new card. Only while the
+  order is `pending_payment` / `payment_failed`; a paid order → 409.
 - `StripeWebhookController` (`POST /api/payments/webhook`, `@Public()`): lives
   in **orders**, because it changes orders; `payments` only verifies the
   signature. Handles:
@@ -166,7 +209,13 @@ export interface PlaceOrderRequest {
 }
 export interface PlaceOrderResponse {
   orderId: string;
+}
+
+/** GET /api/orders/:id/payment */
+export interface OrderPaymentResponse {
+  amount: number; // grosze
   clientSecret: string; // PaymentIntent client secret, for Stripe.js only
+  card: { brand: string; last4: string } | null; // null → new card fields
 }
 
 export type OrderStatus = "pending_payment" | "paid" | "payment_failed";
@@ -184,24 +233,37 @@ export interface OrderResponse {
 
 Packages: `@stripe/stripe-js`, `@stripe/react-stripe-js`.
 
+Three steps, see [Design](#design): checkout → payment page → result page.
+
 - `features/payments`: `StripeProvider` (`<Elements>` with `loadStripe` called
-  once at module level, `appearance` matching our tokens), `useSavedCards`
+  once at module level, `appearance` matching our inputs), `useSavedCards`
   (TanStack Query, `GET /api/payments/cards`), `SavedCardTile`,
   `NewCardFields` (split `CardNumberElement` / `CardExpiryElement` /
-  `CardCvcElement` styled as our inputs).
-- `CheckoutSummary` "Карта для оплаты": saved card tiles + "Новая карта"
-  tile as a radio group. Selecting "Новая карта" shows `NewCardFields`.
-  "Оплатить без привязки" only applies to a new card.
+  `CardCvcElement` in the grey block, labels "Номер карты*", "Срок*",
+  "CVV*"), `SavedCardPayment` ("Введите CVV-код выбранной карты", a
+  `CardCvcElement` and the chosen card drawn as in the design: brand, `*last4`).
+- Checkout, `CheckoutSummary` "Карта для оплаты": saved card tiles +
+  "Новая карта" tile as a radio group. "Оплатить без привязки" only applies
+  to a new card. No card fields here.
 - `useCheckoutForm` (logic stays in the hook, components only render):
-  `selectedCard: "new" | pm_id`; submit →
-  1. `POST /api/orders`;
-  2. `stripe.confirmCardPayment(clientSecret, { payment_method: pm_id | { card: cardNumberElement } })`
-     — Stripe.js shows 3-D Secure if needed;
-  3. on success → `/orders/:id`; on error → show Stripe's message, stay on
-     the page (retry confirms the same intent).
-- `app/(protected)/orders/[id]/page.tsx`: order result. Shows "оплачен" or
-  "обрабатываем" and refetches `GET /api/orders/:id` until the webhook marks
-  it paid.
+  `selectedCard: "new" | pm_id`; submit → `POST /api/orders` →
+  `router.push(/orders/:id/pay)`.
+- `app/(protected)/orders/[id]/pay/page.tsx` — payment page (design frames
+  "new card" / "saved card"). `usePayOrder` loads `GET /api/orders/:id/payment`
+  and shows `NewCardFields` when `card` is `null`, `SavedCardPayment`
+  otherwise. "Оплатить {amount} zł" →
+  `stripe.confirmCardPayment(clientSecret, …)`:
+  - new card: `{ payment_method: { card: cardNumberElement } }`;
+  - saved card: `{ payment_method: pm_id, payment_method_options: { card: { cvc: cardCvcElement } } }`
+    (check against the Stripe docs).
+    Stripe.js shows 3-D Secure if needed. Success → `/orders/:id`; error →
+    Stripe's message under the fields, stay on the page (retry confirms the
+    same intent). A paid order (409) → redirect to `/orders/:id`.
+- `app/(protected)/orders/[id]/page.tsx` — result page. "Оплата прошла
+  успешно" (design) only once the order is `paid`: the webhook is the source
+  of truth. Until then "Обрабатываем платёж" and refetch `GET /api/orders/:id`;
+  `payment_failed` → a message and a link back to `/orders/:id/pay`.
+  "Вернуться на сайт" → `/`. Not in the design: agree on those two states.
 - Address fields (street, house, apartment, comment for the courier) in
   `CheckoutValues` and the checkout form. **The design has no address block**:
   agree on its layout before building it. Saved addresses (an addresses API)
@@ -216,7 +278,8 @@ Packages: `@stripe/stripe-js`, `@stripe/react-stripe-js`.
 2. API: env validation → `payments` module (customer, cards) → migration
    (ask) → `orders` module → webhook + `rawBody`.
 3. `packages/types` contracts.
-4. Web: provider + saved cards → new card fields → checkout submit → order page.
+4. Web: provider + saved cards → checkout submit → payment page (new card,
+   then saved card + CVV) → result page.
 5. Docs: `apps/api/docs/architecture.md` (payments/orders, webhook rule,
    raw body), `apps/web/docs/architecture.md` (Stripe provider placement).
 
@@ -231,7 +294,7 @@ Packages: `@stripe/stripe-js`, `@stripe/react-stripe-js`.
   bad signature → 400.
 - Manual with `stripe listen --forward-to localhost:3000/api/payments/webhook`:
   - `4242 4242 4242 4242` + save → paid, card appears as a tile;
-  - pay again with the saved tile → paid without entering the card;
+  - pay again with the saved tile → only the CVV is asked → paid;
   - `4000 0027 6000 3184` → 3-D Secure modal → paid;
   - `4000 0000 0000 9995` → declined message, order `payment_failed`, retry works;
   - "Оплатить без привязки" → paid, no new tile.
@@ -241,4 +304,4 @@ Packages: `@stripe/stripe-js`, `@stripe/react-stripe-js`.
 
 - `feat(api): add payments module with Stripe customers and saved cards`
 - `feat(api): add orders with Stripe payment intents and webhook`
-- `feat(web): pay for orders by card on checkout`
+- `feat(web): pay for orders by card on a payment page`

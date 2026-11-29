@@ -19,11 +19,9 @@ import { CartItemRow } from "./CartItemRow";
 
 type CartDrawerProps = {
   cart: Cart | undefined;
-  /** Closes the drawer: Next keeps the left page (and an open drawer) in <Activity>. */
   onCheckout: () => void;
 };
 
-/** The content of the cart drawer: CartButton opens it. */
 export function CartDrawer({ cart, onCheckout }: CartDrawerProps) {
   if (!cart || cart.items.length === 0) {
     return (

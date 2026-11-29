@@ -15,8 +15,6 @@ import { User } from "@/modules/users/user.entity.js";
 import { CartItemRepository } from "./cart-item.repository.js";
 import { CART_ITEM_MAX_QUANTITY } from "./cart.constants.js";
 
-// One row per user and size: adding the same pizza again raises quantity
-// (the target of ON CONFLICT in CartItemRepository.addOrIncrement).
 @Unique({ properties: ["user", "productSize"] })
 @Check({ expression: `quantity between 1 and ${CART_ITEM_MAX_QUANTITY}` })
 @Entity({ tableName: "cart_items", repository: () => CartItemRepository })
@@ -27,7 +25,6 @@ export class CartItem {
   @PrimaryKey({ type: "uuid" })
   id: string = uuidv7();
 
-  // No own index: the unique (user, productSize) index starts with user_id.
   @ManyToOne(() => User, { ref: true, deleteRule: "cascade" })
   user: Ref<User>;
 

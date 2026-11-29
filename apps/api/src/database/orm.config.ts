@@ -16,8 +16,6 @@ import { User } from "@/modules/users/user.entity.js";
 export function createOrmConfig(clientUrl: string) {
   return defineConfig({
     clientUrl,
-    // The entity registry: add every new entity here. The app and the
-    // MikroORM CLI share this config.
     entities: [
       User,
       AuthSession,

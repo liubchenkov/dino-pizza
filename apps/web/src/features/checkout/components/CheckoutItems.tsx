@@ -22,7 +22,6 @@ export function CheckoutItems({ items }: CheckoutItemsProps) {
           )}
           <li className="flex items-start gap-4">
             <div className="relative h-17.25 w-16.5 shrink-0 overflow-hidden">
-              {/* The photo is slightly larger than its box, as in the mockup. */}
               <div className="absolute top-0 left-0 h-[101.41%] w-[106.02%]">
                 <Image
                   src={item.img}

@@ -9,7 +9,6 @@ import { configureApp } from "@/app.setup.js";
 import { ProductSize } from "@/modules/products/entities/product-size.entity.js";
 import { Product } from "@/modules/products/entities/product.entity.js";
 
-// "sid=abc; Path=/; ..." → "sid=abc": what a browser sends back.
 const sessionCookieOf = (res: request.Response): string => {
   const header = res.headers["set-cookie"] as unknown as string[];
   return header.find((cookie) => cookie.startsWith("sid="))!.split(";")[0];
@@ -55,7 +54,6 @@ describe("Orders (e2e)", () => {
     return sessionCookieOf(res);
   };
 
-  // Saves a product with one size and returns the product and size ids.
   const seedProduct = async (
     name: string,
     price: number,

@@ -13,7 +13,6 @@ import { CheckoutPaymentMethods } from "./CheckoutPaymentMethods";
 
 type CheckoutSummaryProps = {
   totalQuantity: number;
-  /** In grosze. */
   totalPrice: number;
   paymentMethod: PaymentMethod;
   onPaymentMethodChange: (method: PaymentMethod) => void;
@@ -56,7 +55,6 @@ export function CheckoutSummary({
         <Text as="h2" size="lg">
           Карта для оплаты
         </Text>
-        {/* Saved cards need a payments API: the tile is shown but inert. */}
         <button
           type="button"
           disabled

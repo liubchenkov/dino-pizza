@@ -20,7 +20,6 @@ export class OrdersService {
     private readonly cartService: CartService,
   ) {}
 
-  /** Snapshots the cart into a new order; prices come from the DB, never from the client. */
   async placeOrder(
     userId: string,
     dto: PlaceOrderDto,

@@ -13,8 +13,6 @@ describe("ProductsService", () => {
     findAllWithPrice,
     findCheapestSizeId,
   } as unknown as ProductRepository);
-  // The mapping itself is covered by product.mapper.spec.ts; serialize()
-  // needs real entities, so here the mapper is replaced.
   const toResponseArray = vi.spyOn(ProductMapper, "toResponseArray");
 
   beforeEach(() => {

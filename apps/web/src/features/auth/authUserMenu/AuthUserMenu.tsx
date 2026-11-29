@@ -11,8 +11,6 @@ import { useAuthUserMenu } from "./useAuthUserMenu";
 export function AuthUserMenu() {
   const { state, functions } = useAuthUserMenu();
 
-  // Rendered on the server and on the first client render alike, so it must
-  // keep the size of the content: no layout shift, no hydration mismatch.
   if (state.user === undefined) {
     return <div aria-hidden className="h-8 w-20" />;
   }

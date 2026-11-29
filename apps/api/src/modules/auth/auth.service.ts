@@ -34,9 +34,6 @@ export class AuthService {
   }
 
   async register(dto: RegisterDto) {
-    // Fast path only: skips argon2 for an email that is already taken.
-    // The guarantee is the unique index, which UsersService.create turns
-    // into the same 409 when two sign-ups race past this check.
     const user = await this.usersService.findByEmail(dto.email);
 
     if (user) {

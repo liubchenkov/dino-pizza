@@ -6,7 +6,6 @@ import {
   BreadcrumbSeparator,
 } from "@/shared/ui/breadcrumb";
 
-// The cart is a drawer, not a page, so its step is plain text.
 export function CheckoutBreadcrumb() {
   return (
     <Breadcrumb>

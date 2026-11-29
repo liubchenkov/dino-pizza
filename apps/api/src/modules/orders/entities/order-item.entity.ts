@@ -23,8 +23,6 @@ export class OrderItem {
   @ManyToOne(() => Order, { ref: true, index: true, deleteRule: "cascade" })
   order: Ref<Order>;
 
-  // Deleting a product must not delete order history: the link is dropped,
-  // the snapshot below still says what was ordered.
   @ManyToOne(() => ProductSize, {
     ref: true,
     nullable: true,
@@ -35,11 +33,9 @@ export class OrderItem {
   @Property({ type: "string" })
   name: string;
 
-  /** Size code, e.g. "small". */
   @Property({ type: "string" })
   size: string;
 
-  /** In grosze. */
   @Property({ type: "integer" })
   unitPrice: number;
 
