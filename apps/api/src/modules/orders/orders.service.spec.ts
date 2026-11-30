@@ -1,8 +1,14 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  InternalServerErrorException,
+  NotFoundException,
+} from "@nestjs/common";
 
 import type { CartService } from "@/modules/cart/cart.service.js";
 import type { PaymentsService } from "@/modules/payments/payments.service.js";
 
+import type { OrderPaymentResponseDto } from "./dto/order-payment-response.dto.js";
 import type { OrderResponseDto } from "./dto/order-response.dto.js";
 import type { PlaceOrderResponseDto } from "./dto/place-order-response.dto.js";
 import type { PlaceOrderDto } from "./dto/place-order.dto.js";
@@ -16,22 +22,30 @@ describe("OrdersService", () => {
   const persist = vi.fn();
   const flush = vi.fn();
   const findOneWithItemsByIdAndUser = vi.fn();
+  const findOneByIdAndUser = vi.fn();
   const getItemsWithProducts = vi.fn();
   const createPaymentIntent = vi.fn();
+  const getClientSecret = vi.fn();
   const service = new OrdersService(
     {
       create,
       persist,
       flush,
       findOneWithItemsByIdAndUser,
+      findOneByIdAndUser,
     } as unknown as OrderRepository,
     { getItemsWithProducts } as unknown as CartService,
-    { createPaymentIntent } as unknown as PaymentsService,
+    { createPaymentIntent, getClientSecret } as unknown as PaymentsService,
   );
   const toResponse = vi.spyOn(OrderMapper, "toResponse");
   const toPlaceOrderResponse = vi.spyOn(OrderMapper, "toPlaceOrderResponse");
+  const toPaymentResponse = vi.spyOn(OrderMapper, "toPaymentResponse");
   const orderResponse = { id: "order-1" } as OrderResponseDto;
   const placeOrderResponse = { orderId: "order-1" } as PlaceOrderResponseDto;
+  const paymentResponse = {
+    amount: 1999,
+    clientSecret: "pi_1_secret",
+  } as OrderPaymentResponseDto;
   let order: Order;
 
   beforeEach(() => {
@@ -39,6 +53,7 @@ describe("OrdersService", () => {
     order = { id: "order-1", stripePaymentIntentId: null } as Order;
     toResponse.mockReturnValue(orderResponse);
     toPlaceOrderResponse.mockReturnValue(placeOrderResponse);
+    toPaymentResponse.mockReturnValue(paymentResponse);
     create.mockReturnValue(order);
     persist.mockReturnValue({ flush });
     createPaymentIntent.mockResolvedValue({
@@ -241,6 +256,74 @@ describe("OrdersService", () => {
       await expect(service.getOrder("user-1", "order-1")).rejects.toThrow(
         NotFoundException,
       );
+    });
+  });
+
+  describe("getOrderPayment", () => {
+    const makeStoredOrder = (overrides: Partial<Order> = {}) =>
+      ({
+        id: "order-1",
+        status: "pending_payment",
+        totalPrice: 1999,
+        stripePaymentIntentId: "pi_stored",
+        ...overrides,
+      }) as Order;
+
+    it("returns the amount and a fresh client secret for the stored intent", async () => {
+      const found = makeStoredOrder();
+      findOneByIdAndUser.mockResolvedValue(found);
+      getClientSecret.mockResolvedValue("pi_stored_secret");
+
+      await expect(service.getOrderPayment("user-1", "order-1")).resolves.toBe(
+        paymentResponse,
+      );
+
+      expect(findOneByIdAndUser).toHaveBeenCalledWith("order-1", "user-1");
+      expect(getClientSecret).toHaveBeenCalledWith("pi_stored");
+      expect(toPaymentResponse).toHaveBeenCalledWith(found, "pi_stored_secret");
+    });
+
+    it("lets the user retry after a failed payment", async () => {
+      findOneByIdAndUser.mockResolvedValue(
+        makeStoredOrder({ status: "payment_failed" }),
+      );
+      getClientSecret.mockResolvedValue("pi_stored_secret");
+
+      await expect(service.getOrderPayment("user-1", "order-1")).resolves.toBe(
+        paymentResponse,
+      );
+    });
+
+    it("throws 404 for an order that is not the user's", async () => {
+      findOneByIdAndUser.mockResolvedValue(null);
+
+      await expect(
+        service.getOrderPayment("user-1", "order-1"),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(getClientSecret).not.toHaveBeenCalled();
+    });
+
+    it("throws 409 for an order that is already paid", async () => {
+      findOneByIdAndUser.mockResolvedValue(makeStoredOrder({ status: "paid" }));
+
+      await expect(
+        service.getOrderPayment("user-1", "order-1"),
+      ).rejects.toThrow(ConflictException);
+
+      expect(getClientSecret).not.toHaveBeenCalled();
+    });
+
+    it("throws 500 for an order without a payment intent", async () => {
+      findOneByIdAndUser.mockResolvedValue(
+        makeStoredOrder({ stripePaymentIntentId: null }),
+      );
+
+      await expect(
+        service.getOrderPayment("user-1", "order-1"),
+      ).rejects.toThrow(InternalServerErrorException);
+
+      expect(getClientSecret).not.toHaveBeenCalled();
     });
   });
 });

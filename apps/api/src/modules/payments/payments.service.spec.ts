@@ -10,6 +10,7 @@ describe("PaymentsService", () => {
   const insertIfNotExists = vi.fn();
   const createCustomer = vi.fn();
   const createPaymentIntent = vi.fn();
+  const retrievePaymentIntent = vi.fn();
   const service = new PaymentsService(
     {
       findOneByUser,
@@ -18,7 +19,10 @@ describe("PaymentsService", () => {
     } as unknown as PaymentCustomerRepository,
     {
       customers: { create: createCustomer },
-      paymentIntents: { create: createPaymentIntent },
+      paymentIntents: {
+        create: createPaymentIntent,
+        retrieve: retrievePaymentIntent,
+      },
     } as unknown as Stripe,
   );
 
@@ -122,6 +126,32 @@ describe("PaymentsService", () => {
       });
 
       await expect(service.createPaymentIntent(params)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+    });
+  });
+
+  describe("getClientSecret", () => {
+    it("retrieves the intent from Stripe and returns its client secret", async () => {
+      retrievePaymentIntent.mockResolvedValue({
+        id: "pi_1",
+        client_secret: "pi_1_secret",
+      });
+
+      await expect(service.getClientSecret("pi_1")).resolves.toBe(
+        "pi_1_secret",
+      );
+
+      expect(retrievePaymentIntent).toHaveBeenCalledWith("pi_1");
+    });
+
+    it("throws when Stripe returns no client secret", async () => {
+      retrievePaymentIntent.mockResolvedValue({
+        id: "pi_1",
+        client_secret: null,
+      });
+
+      await expect(service.getClientSecret("pi_1")).rejects.toThrow(
         InternalServerErrorException,
       );
     });

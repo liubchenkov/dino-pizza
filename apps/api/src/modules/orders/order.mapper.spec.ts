@@ -5,6 +5,7 @@ import { User } from "@/modules/users/user.entity.js";
 
 import { DeliveryAddressResponseDto } from "./dto/delivery-address-response.dto.js";
 import { OrderItemResponseDto } from "./dto/order-item-response.dto.js";
+import { OrderPaymentResponseDto } from "./dto/order-payment-response.dto.js";
 import { OrderResponseDto } from "./dto/order-response.dto.js";
 import { PlaceOrderResponseDto } from "./dto/place-order-response.dto.js";
 import { Order } from "./entities/order.entity.js";
@@ -69,6 +70,19 @@ describe("OrderMapper", () => {
               quantity: 3,
             }),
           ],
+        }),
+      );
+    });
+  });
+
+  describe("toPaymentResponse", () => {
+    it("returns the order total as the amount and the given client secret", () => {
+      const order = makeOrder();
+
+      expect(OrderMapper.toPaymentResponse(order, "pi_1_secret")).toStrictEqual(
+        Object.assign(new OrderPaymentResponseDto(), {
+          amount: 5997,
+          clientSecret: "pi_1_secret",
         }),
       );
     });

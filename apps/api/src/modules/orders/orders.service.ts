@@ -1,12 +1,15 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
 } from "@nestjs/common";
 
 import { CartService } from "@/modules/cart/cart.service.js";
 import { PaymentsService } from "@/modules/payments/payments.service.js";
 
+import type { OrderPaymentResponseDto } from "./dto/order-payment-response.dto.js";
 import type { OrderResponseDto } from "./dto/order-response.dto.js";
 import type { PlaceOrderResponseDto } from "./dto/place-order-response.dto.js";
 import type { PlaceOrderDto } from "./dto/place-order.dto.js";
@@ -89,5 +92,27 @@ export class OrdersService {
     }
 
     return OrderMapper.toResponse(order);
+  }
+
+  async getOrderPayment(
+    userId: string,
+    orderId: string,
+  ): Promise<OrderPaymentResponseDto> {
+    const order = await this.orders.findOneByIdAndUser(orderId, userId);
+    if (!order) {
+      throw new NotFoundException("Order not found");
+    }
+    if (order.status === "paid") {
+      throw new ConflictException("Order is already paid");
+    }
+    if (!order.stripePaymentIntentId) {
+      throw new InternalServerErrorException("Order has no payment intent");
+    }
+
+    const clientSecret = await this.paymentsService.getClientSecret(
+      order.stripePaymentIntentId,
+    );
+
+    return OrderMapper.toPaymentResponse(order, clientSecret);
   }
 }

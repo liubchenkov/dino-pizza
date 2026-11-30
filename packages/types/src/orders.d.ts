@@ -8,10 +8,16 @@ export interface DeliveryAddressRequest {
 export interface PlaceOrderRequest {
   phone: string;
   address: DeliveryAddressRequest;
+  saveCard: boolean;
 }
 
 export interface PlaceOrderResponse {
   orderId: string;
+}
+
+export interface OrderPaymentResponse {
+  amount: number;
+  clientSecret: string;
 }
 
 export type OrderStatus = "pending_payment" | "paid" | "payment_failed";

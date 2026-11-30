@@ -1,11 +1,13 @@
 import { MikroORM } from "@mikro-orm/postgresql";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import Stripe from "stripe";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 
 import { AppModule } from "@/app.module.js";
 import { configureApp } from "@/app.setup.js";
+import { Order } from "@/modules/orders/entities/order.entity.js";
 import { ProductSize } from "@/modules/products/entities/product-size.entity.js";
 import { Product } from "@/modules/products/entities/product.entity.js";
 
@@ -17,11 +19,32 @@ const sessionCookieOf = (res: request.Response): string => {
 describe("Orders (e2e)", () => {
   let app: INestApplication<App>;
   let orm: MikroORM;
+  let paymentIntentCount = 0;
+
+  const stripe = {
+    customers: {
+      create: vi.fn(async () => ({ id: "cus_test" })),
+    },
+    paymentIntents: {
+      create: vi.fn(async () => {
+        paymentIntentCount += 1;
+        const id = `pi_test_${paymentIntentCount}`;
+        return { id, client_secret: `${id}_secret` };
+      }),
+      retrieve: vi.fn(async (id: string) => ({
+        id,
+        client_secret: `${id}_secret`,
+      })),
+    },
+  };
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(Stripe)
+      .useValue(stripe)
+      .compile();
 
     app = moduleRef.createNestApplication();
     configureApp(app);
@@ -36,6 +59,7 @@ describe("Orders (e2e)", () => {
 
   beforeEach(async () => {
     await orm.schema.clear();
+    vi.clearAllMocks();
   });
 
   const http = () => request(app.getHttpServer());
@@ -94,6 +118,7 @@ describe("Orders (e2e)", () => {
   const validBody = {
     phone: "+48500100200",
     address: { street: "Marszałkowska", house: "10" },
+    saveCard: false,
   };
 
   const unknownId = "0190a000-0000-7000-8000-000000000000";
@@ -102,6 +127,7 @@ describe("Orders (e2e)", () => {
     it("rejects a guest on every order route", async () => {
       await http().post("/api/orders").send(validBody).expect(401);
       await http().get(`/api/orders/${unknownId}`).expect(401);
+      await http().get(`/api/orders/${unknownId}/payment`).expect(401);
     });
   });
 
@@ -120,6 +146,7 @@ describe("Orders (e2e)", () => {
           apartment: "5",
           courierComment: "Ring twice",
         },
+        saveCard: false,
       }).expect(201);
 
       expect(placed.body).toStrictEqual({ orderId: expect.any(String) });
@@ -222,6 +249,8 @@ describe("Orders (e2e)", () => {
         {},
         { ...validBody, phone: "123" },
         { phone: validBody.phone },
+        { phone: validBody.phone, address: validBody.address },
+        { ...validBody, saveCard: "yes" },
         { ...validBody, address: "Marszałkowska 10" },
         { ...validBody, address: { street: "Marszałkowska" } },
         { ...validBody, address: { street: "  ", house: "10" } },
@@ -264,6 +293,79 @@ describe("Orders (e2e)", () => {
         .get("/api/orders/not-a-uuid")
         .set("Cookie", cookie)
         .expect(400);
+    });
+  });
+
+  describe("GET /api/orders/:orderId/payment", () => {
+    const placedOrderOf = async (cookie: string): Promise<string> => {
+      await addToCart(
+        cookie,
+        (await seedProduct("Margherita", 1999)).productId,
+      );
+      const placed = await placeOrder(cookie).expect(201);
+
+      return placed.body.orderId;
+    };
+
+    const getPayment = (cookie: string, orderId: string) =>
+      http().get(`/api/orders/${orderId}/payment`).set("Cookie", cookie);
+
+    it("returns the amount and the client secret of the stored intent", async () => {
+      const cookie = await loggedIn();
+      const orderId = await placedOrderOf(cookie);
+      const stored = await orm.em.fork().findOneOrFail(Order, orderId);
+
+      const res = await getPayment(cookie, orderId).expect(200);
+
+      expect(res.body).toStrictEqual({
+        amount: 1999,
+        clientSecret: `${stored.stripePaymentIntentId}_secret`,
+      });
+      expect(stripe.paymentIntents.retrieve).toHaveBeenCalledWith(
+        stored.stripePaymentIntentId,
+      );
+    });
+
+    it("returns 404 for another user's order", async () => {
+      const alice = await loggedIn("alice@mail.com");
+      const bob = await loggedIn("bob@mail.com");
+      const orderId = await placedOrderOf(alice);
+
+      await getPayment(bob, orderId).expect(404);
+      expect(stripe.paymentIntents.retrieve).not.toHaveBeenCalled();
+    });
+
+    it("returns 404 for an unknown order", async () => {
+      const cookie = await loggedIn();
+
+      await getPayment(cookie, unknownId).expect(404);
+    });
+
+    it("returns 409 for an order that is already paid", async () => {
+      const cookie = await loggedIn();
+      const orderId = await placedOrderOf(cookie);
+      await orm.em
+        .fork()
+        .nativeUpdate(Order, { id: orderId }, { status: "paid" });
+
+      await getPayment(cookie, orderId).expect(409);
+      expect(stripe.paymentIntents.retrieve).not.toHaveBeenCalled();
+    });
+
+    it("returns 500 for an order without a payment intent", async () => {
+      const cookie = await loggedIn();
+      const orderId = await placedOrderOf(cookie);
+      await orm.em
+        .fork()
+        .nativeUpdate(Order, { id: orderId }, { stripePaymentIntentId: null });
+
+      await getPayment(cookie, orderId).expect(500);
+    });
+
+    it("returns 400 for an id that is not a uuid", async () => {
+      const cookie = await loggedIn();
+
+      await getPayment(cookie, "not-a-uuid").expect(400);
     });
   });
 });

@@ -1,6 +1,7 @@
 import { serialize } from "@mikro-orm/core";
 import { plainToInstance } from "class-transformer";
 
+import { OrderPaymentResponseDto } from "./dto/order-payment-response.dto.js";
 import { OrderResponseDto } from "./dto/order-response.dto.js";
 import { PlaceOrderResponseDto } from "./dto/place-order-response.dto.js";
 import type { Order } from "./entities/order.entity.js";
@@ -11,6 +12,17 @@ export class OrderMapper {
     return plainToInstance(
       OrderResponseDto,
       serialize(order, { populate: ["items"] }),
+      { excludeExtraneousValues: true },
+    );
+  }
+
+  static toPaymentResponse(
+    order: Order,
+    clientSecret: string,
+  ): OrderPaymentResponseDto {
+    return plainToInstance(
+      OrderPaymentResponseDto,
+      { amount: order.totalPrice, clientSecret },
       { excludeExtraneousValues: true },
     );
   }

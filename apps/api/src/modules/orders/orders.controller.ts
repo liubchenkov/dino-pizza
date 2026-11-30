@@ -19,4 +19,12 @@ export class OrdersController {
   getOrder(@CurrentUserId() userId: string, @Param() params: OrderParamsDto) {
     return this.ordersService.getOrder(userId, params.orderId);
   }
+
+  @Get(":orderId/payment")
+  getOrderPayment(
+    @CurrentUserId() userId: string,
+    @Param() params: OrderParamsDto,
+  ) {
+    return this.ordersService.getOrderPayment(userId, params.orderId);
+  }
 }

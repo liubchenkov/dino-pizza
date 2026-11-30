@@ -62,4 +62,17 @@ export class PaymentsService {
       clientSecret: paymentIntent.client_secret,
     };
   }
+
+  async getClientSecret(paymentIntentId: string): Promise<string> {
+    const paymentIntent =
+      await this.stripe.paymentIntents.retrieve(paymentIntentId);
+
+    if (!paymentIntent.client_secret) {
+      throw new InternalServerErrorException(
+        "Stripe returned a payment intent without a client secret",
+      );
+    }
+
+    return paymentIntent.client_secret;
+  }
 }
