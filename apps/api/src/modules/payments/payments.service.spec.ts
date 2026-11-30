@@ -105,7 +105,7 @@ describe("PaymentsService", () => {
       await service.createPaymentIntent(params);
 
       const [intentParams] = createPaymentIntent.mock.calls[0];
-      expect(intentParams).not.toHaveProperty("setup_future_usage");
+      expect(intentParams.setup_future_usage).toBeUndefined();
     });
 
     it("sets up the card for on-session reuse when the card is saved", async () => {
