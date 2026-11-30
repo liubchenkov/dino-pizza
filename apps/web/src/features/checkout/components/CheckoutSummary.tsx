@@ -19,6 +19,7 @@ type CheckoutSummaryProps = {
   payWithoutBinding: boolean;
   onPayWithoutBindingChange: (value: boolean) => void;
   canSubmit: boolean;
+  submitError: string | undefined;
 };
 
 export function CheckoutSummary({
@@ -29,6 +30,7 @@ export function CheckoutSummary({
   payWithoutBinding,
   onPayWithoutBindingChange,
   canSubmit,
+  submitError,
 }: CheckoutSummaryProps) {
   return (
     <aside className="flex flex-col gap-4 rounded-3xl bg-secondary p-6">
@@ -93,8 +95,17 @@ export function CheckoutSummary({
           disabled={!canSubmit}
           className="h-13 w-full px-6"
         >
-          Укажите адрес доставки
+          Перейти к оплате
         </Button>
+        {submitError && (
+          <Text
+            size="sm"
+            weight="medium"
+            className="text-center text-destructive"
+          >
+            {submitError}
+          </Text>
+        )}
       </div>
     </aside>
   );

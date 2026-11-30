@@ -65,6 +65,7 @@ export function CheckoutForm() {
             payWithoutBinding={state.payWithoutBinding}
             onPayWithoutBindingChange={functions.setPayWithoutBinding}
             canSubmit={state.canSubmit}
+            submitError={state.submitError}
           />
         </form>
       )}
