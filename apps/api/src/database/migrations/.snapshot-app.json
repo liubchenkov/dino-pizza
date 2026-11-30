@@ -693,6 +693,23 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
+        "paid_at": {
+          "name": "paid_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "phone": {
           "name": "phone",
           "type": "varchar(255)",
@@ -730,6 +747,23 @@
             "payment_failed"
           ],
           "mappedType": "enum"
+        },
+        "stripe_payment_intent_id": {
+          "name": "stripe_payment_intent_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": true,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
         },
         "total_price": {
           "name": "total_price",
@@ -775,6 +809,16 @@
           "constraint": true,
           "keyName": "orders_pkey",
           "primary": true,
+          "unique": true
+        },
+        {
+          "columnNames": [
+            "stripe_payment_intent_id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "orders_stripe_payment_intent_id_unique",
+          "primary": false,
           "unique": true
         },
         {

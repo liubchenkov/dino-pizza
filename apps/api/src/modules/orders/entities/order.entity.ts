@@ -26,7 +26,12 @@ import { OrderItem } from "./order-item.entity.js";
 @Entity({ tableName: "orders", repository: () => OrderRepository })
 export class Order {
   [EntityRepositoryType]?: OrderRepository;
-  [OptionalProps]?: "id" | "status" | "createdAt";
+  [OptionalProps]?:
+    | "id"
+    | "status"
+    | "stripePaymentIntentId"
+    | "createdAt"
+    | "paidAt";
 
   @PrimaryKey({ type: "uuid" })
   id: string = uuidv7();
@@ -49,6 +54,12 @@ export class Order {
   @OneToMany(() => OrderItem, (item) => item.order, { orphanRemoval: true })
   items = new Collection<OrderItem>(this);
 
+  @Property({ type: "string", nullable: true, unique: true })
+  stripePaymentIntentId: string | null = null;
+
   @Property({ type: "datetime" })
   createdAt: Date = new Date();
+
+  @Property({ type: "datetime", nullable: true })
+  paidAt: Date | null = null;
 }

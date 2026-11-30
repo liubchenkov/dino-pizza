@@ -2,13 +2,14 @@ import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
 
 import { CartModule } from "@/modules/cart/cart.module.js";
+import { PaymentsModule } from "@/modules/payments/payments.module.js";
 
 import { Order } from "./entities/order.entity.js";
 import { OrdersController } from "./orders.controller.js";
 import { OrdersService } from "./orders.service.js";
 
 @Module({
-  imports: [MikroOrmModule.forFeature([Order]), CartModule],
+  imports: [MikroOrmModule.forFeature([Order]), CartModule, PaymentsModule],
   controllers: [OrdersController],
   providers: [OrdersService],
 })

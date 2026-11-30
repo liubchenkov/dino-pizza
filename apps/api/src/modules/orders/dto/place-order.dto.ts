@@ -4,6 +4,7 @@ import type {
 } from "@khrumko-pizza/types";
 import { Type } from "class-transformer";
 import {
+  IsBoolean,
   IsNotEmpty,
   IsObject,
   IsOptional,
@@ -50,4 +51,7 @@ export class PlaceOrderDto implements PlaceOrderRequest {
   @ValidateNested()
   @Type(() => DeliveryAddressDto)
   address!: DeliveryAddressDto;
+
+  @IsBoolean()
+  saveCard!: boolean;
 }

@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 
 import type { CartService } from "@/modules/cart/cart.service.js";
+import type { PaymentsService } from "@/modules/payments/payments.service.js";
 
 import type { OrderResponseDto } from "./dto/order-response.dto.js";
 import type { PlaceOrderResponseDto } from "./dto/place-order-response.dto.js";
@@ -16,6 +17,7 @@ describe("OrdersService", () => {
   const flush = vi.fn();
   const findOneWithItemsByIdAndUser = vi.fn();
   const getItemsWithProducts = vi.fn();
+  const createPaymentIntent = vi.fn();
   const service = new OrdersService(
     {
       create,
@@ -24,19 +26,25 @@ describe("OrdersService", () => {
       findOneWithItemsByIdAndUser,
     } as unknown as OrderRepository,
     { getItemsWithProducts } as unknown as CartService,
+    { createPaymentIntent } as unknown as PaymentsService,
   );
   const toResponse = vi.spyOn(OrderMapper, "toResponse");
   const toPlaceOrderResponse = vi.spyOn(OrderMapper, "toPlaceOrderResponse");
   const orderResponse = { id: "order-1" } as OrderResponseDto;
   const placeOrderResponse = { orderId: "order-1" } as PlaceOrderResponseDto;
-  const order = { id: "order-1" } as Order;
+  let order: Order;
 
   beforeEach(() => {
     vi.resetAllMocks();
+    order = { id: "order-1", stripePaymentIntentId: null } as Order;
     toResponse.mockReturnValue(orderResponse);
     toPlaceOrderResponse.mockReturnValue(placeOrderResponse);
     create.mockReturnValue(order);
     persist.mockReturnValue({ flush });
+    createPaymentIntent.mockResolvedValue({
+      paymentIntentId: "pi_1",
+      clientSecret: "pi_1_secret",
+    });
   });
 
   const makeCartItem = (
@@ -59,6 +67,7 @@ describe("OrdersService", () => {
   const dto: PlaceOrderDto = {
     phone: "+48500100200",
     address: { street: "Marszałkowska", house: "10" },
+    saveCard: false,
   };
 
   describe("placeOrder", () => {
@@ -99,6 +108,9 @@ describe("OrdersService", () => {
           },
         ],
       });
+      expect(createPaymentIntent).toHaveBeenCalledWith(
+        expect.objectContaining({ saveCard: false }),
+      );
       expect(persist).toHaveBeenCalledWith(order);
       expect(flush).toHaveBeenCalledOnce();
       expect(toPlaceOrderResponse).toHaveBeenCalledWith(order);
@@ -117,6 +129,7 @@ describe("OrdersService", () => {
           apartment: "5",
           courierComment: "Ring twice",
         },
+        saveCard: false,
       });
 
       expect(create).toHaveBeenCalledWith(
@@ -139,6 +152,7 @@ describe("OrdersService", () => {
       );
 
       expect(create).not.toHaveBeenCalled();
+      expect(createPaymentIntent).not.toHaveBeenCalled();
       expect(flush).not.toHaveBeenCalled();
     });
 
@@ -151,6 +165,46 @@ describe("OrdersService", () => {
         new BadRequestException("Order total must be at least 200 grosze"),
       );
 
+      expect(createPaymentIntent).not.toHaveBeenCalled();
+      expect(flush).not.toHaveBeenCalled();
+    });
+
+    it("creates a payment intent for the order total and stores its id on the order", async () => {
+      getItemsWithProducts.mockResolvedValue([
+        makeCartItem("Margherita", "small", 1999, 2),
+      ]);
+      let flushedIntentId: string | null = null;
+      flush.mockImplementation(() => {
+        flushedIntentId = order.stripePaymentIntentId;
+      });
+
+      await service.placeOrder("user-1", {
+        phone: dto.phone,
+        address: dto.address,
+        saveCard: true,
+      });
+
+      expect(createPaymentIntent).toHaveBeenCalledWith({
+        userId: "user-1",
+        orderId: "order-1",
+        amount: 1999 * 2,
+        saveCard: true,
+      });
+      expect(persist).toHaveBeenCalledWith(order);
+      expect(flushedIntentId).toBe("pi_1");
+    });
+
+    it("saves nothing when Stripe fails to create the payment intent", async () => {
+      getItemsWithProducts.mockResolvedValue([
+        makeCartItem("Margherita", "small", 1999, 1),
+      ]);
+      createPaymentIntent.mockRejectedValue(new Error("Stripe is down"));
+
+      await expect(service.placeOrder("user-1", dto)).rejects.toThrow(
+        "Stripe is down",
+      );
+
+      expect(persist).not.toHaveBeenCalled();
       expect(flush).not.toHaveBeenCalled();
     });
 

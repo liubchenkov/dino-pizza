@@ -8,5 +8,6 @@ import { stripeClientProvider } from "./stripe.client.js";
 @Module({
   imports: [MikroOrmModule.forFeature([PaymentCustomer])],
   providers: [stripeClientProvider, PaymentsService],
+  exports: [PaymentsService],
 })
 export class PaymentsModule {}

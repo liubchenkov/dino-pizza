@@ -5,6 +5,7 @@ import {
 } from "@nestjs/common";
 
 import { CartService } from "@/modules/cart/cart.service.js";
+import { PaymentsService } from "@/modules/payments/payments.service.js";
 
 import type { OrderResponseDto } from "./dto/order-response.dto.js";
 import type { PlaceOrderResponseDto } from "./dto/place-order-response.dto.js";
@@ -18,6 +19,7 @@ export class OrdersService {
   constructor(
     private readonly orders: OrderRepository,
     private readonly cartService: CartService,
+    private readonly paymentsService: PaymentsService,
   ) {}
 
   async placeOrder(
@@ -62,6 +64,16 @@ export class OrdersService {
       totalPrice,
       items,
     });
+
+    const paymentIntent = await this.paymentsService.createPaymentIntent({
+      userId,
+      orderId: order.id,
+      amount: totalPrice,
+      saveCard: dto.saveCard,
+    });
+
+    order.stripePaymentIntentId = paymentIntent.paymentIntentId;
+
     await this.orders.persist(order).flush();
 
     return OrderMapper.toPlaceOrderResponse(order);
