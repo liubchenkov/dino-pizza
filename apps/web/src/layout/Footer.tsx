@@ -2,10 +2,9 @@ import { Monitor, MoonStar, Sun } from "lucide-react";
 import Image from "next/image";
 
 import { productCategories } from "@/features/products";
+import pizzaLogo from "@/shared/assets/pizza-3d.png";
 import { Button } from "@/shared/ui/button";
 import { Container } from "@/shared/ui/container";
-
-import pizzaLogo from "./assets/pizza-3d.png";
 
 // Pages for these links do not exist yet.
 const contactLinks = [
