@@ -132,4 +132,12 @@
   html {
     @apply font-sans;
   }
+  html:has([data-slot="drawer-overlay"]) {
+    overflow: hidden;
+    scrollbar-gutter: auto !important;
+  }
+  html:has([data-slot="drawer-overlay"]) body {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
 }
