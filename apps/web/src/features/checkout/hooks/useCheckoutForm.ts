@@ -3,20 +3,23 @@
 import type { DeliveryAddressRequest } from "@khrumko-pizza/types";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useLayoutEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { useCart } from "@/features/cart";
 import { getHttpStatus } from "@/shared/api/getHttpStatus";
 import { ROUTES } from "@/shared/config/routes.config";
+import { formatOrderDate } from "@/shared/lib/formatOrderDate";
 
 import { checkoutApi } from "../checkout.api";
 import type { CheckoutValues, PaymentMethod } from "../checkout.types";
-import { formatOrderDate } from "../lib/formatOrderDate";
 
 const HARDCODED_DELIVERY_ADDRESS: DeliveryAddressRequest = {
   street: "Marszałkowska",
   house: "10",
 };
+
+const HARDCODED_PHONE = "+48512345678";
 
 export function useCheckoutForm() {
   const router = useRouter();
@@ -25,26 +28,31 @@ export function useCheckoutForm() {
     defaultValues: {
       phone: "",
       paymentMethod: "card",
-      payWithoutBinding: false,
     },
   });
 
   const { control } = checkoutForm;
-  const phone = useWatch({ control, name: "phone" });
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
-  const payWithoutBinding = useWatch({ control, name: "payWithoutBinding" });
 
   const placeOrderMutation = useMutation({
     mutationFn: (values: CheckoutValues) =>
       checkoutApi.placeOrder({
-        phone: values.phone,
+        phone: values.phone.trim() || HARDCODED_PHONE,
         address: HARDCODED_DELIVERY_ADDRESS,
-        saveCard: !values.payWithoutBinding,
+        saveCard: false,
       }),
     onSuccess: ({ orderId }) => {
       router.push(`${ROUTES.checkout}/${orderId}`);
     },
   });
+
+  const { reset: resetMutation } = placeOrderMutation;
+  useLayoutEffect(
+    () => () => {
+      resetMutation();
+    },
+    [resetMutation],
+  );
 
   const submitError =
     placeOrderMutation.isError &&
@@ -59,12 +67,7 @@ export function useCheckoutForm() {
       isEmpty: cart?.items.length === 0,
       orderDate: cart ? formatOrderDate(cartUpdatedAt) : undefined,
       paymentMethod,
-      payWithoutBinding,
-      canSubmit:
-        paymentMethod === "card" &&
-        phone.trim() !== "" &&
-        !placeOrderMutation.isPending &&
-        !placeOrderMutation.isSuccess,
+      canSubmit: !placeOrderMutation.isPending && !placeOrderMutation.isSuccess,
       submitError: submitError || undefined,
     },
     functions: {
@@ -73,8 +76,6 @@ export function useCheckoutForm() {
       ),
       setPaymentMethod: (method: PaymentMethod) =>
         checkoutForm.setValue("paymentMethod", method),
-      setPayWithoutBinding: (value: boolean) =>
-        checkoutForm.setValue("payWithoutBinding", value),
     },
   };
 }

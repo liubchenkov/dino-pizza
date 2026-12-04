@@ -17,32 +17,28 @@ type PaymentFormProps = {
 
 export function PaymentForm({ orderId }: PaymentFormProps) {
   return (
-    <div className="mx-auto w-full max-w-[418px]">
-      <PaymentStripeProvider>
-        <PaymentFormContent orderId={orderId} />
-      </PaymentStripeProvider>
-    </div>
+    <PaymentStripeProvider>
+      <PaymentFormContent orderId={orderId} />
+    </PaymentStripeProvider>
   );
 }
 
 function PaymentFormContent({ orderId }: PaymentFormProps) {
   const { state, functions } = usePaymentForm({ orderId });
 
+  if (state.isLoading) {
+    return <Text className="text-muted-foreground">Загрузка…</Text>;
+  }
+
   if (state.isPaid) {
-    return (
-      <PaymentSuccess orderId={orderId} amount={state.orderPayment?.amount} />
-    );
+    return <PaymentSuccess orderId={orderId} />;
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[418px] flex-col gap-6">
       <Heading as="h1" size={3} weight="bold">
         Оплата покупки
       </Heading>
-
-      {state.isLoading && (
-        <Text className="text-muted-foreground">Загрузка…</Text>
-      )}
 
       {state.isLoadFailed && (
         <Text role="alert" className="text-destructive">
