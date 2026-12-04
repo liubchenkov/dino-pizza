@@ -2,12 +2,12 @@
 
 import { CirclePlus } from "lucide-react";
 
+import { formatItemCount } from "@/shared/lib/formatItemCount";
 import { formatPrice } from "@/shared/lib/formatPrice";
 import { Button } from "@/shared/ui/button";
 import { Text } from "@/shared/ui/text";
 
 import type { PaymentMethod } from "../checkout.types";
-import { formatItemCount } from "../lib/formatItemCount";
 import { CheckoutPaymentMethods } from "./CheckoutPaymentMethods";
 
 type CheckoutSummaryProps = {
