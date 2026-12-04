@@ -31,6 +31,7 @@ export interface DeliveryAddressResponse {
 
 export interface OrderItemResponse {
   name: string;
+  img: string | null;
   size: string;
   unitPrice: number;
   quantity: number;

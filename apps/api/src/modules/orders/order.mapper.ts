@@ -11,7 +11,7 @@ export class OrderMapper {
   static toResponse(order: OrderWithItems): OrderResponseDto {
     return plainToInstance(
       OrderResponseDto,
-      serialize(order, { populate: ["items"] }),
+      serialize(order, { populate: ["items.productSize.product"] }),
       { excludeExtraneousValues: true },
     );
   }

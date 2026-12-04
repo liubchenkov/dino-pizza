@@ -1,6 +1,8 @@
 import { MikroORM } from "@mikro-orm/postgresql";
 
 import { createOrmConfig } from "@/database/orm.config.js";
+import { ProductSize } from "@/modules/products/entities/product-size.entity.js";
+import { Product } from "@/modules/products/entities/product.entity.js";
 import { User } from "@/modules/users/user.entity.js";
 
 import { DeliveryAddressResponseDto } from "./dto/delivery-address-response.dto.js";
@@ -25,9 +27,30 @@ describe("OrderMapper", () => {
     await orm.close();
   });
 
-  function makeOrder(): OrderWithItems {
+  function makeOrder(
+    { withProductSize }: { withProductSize: boolean } = {
+      withProductSize: true,
+    },
+  ): OrderWithItems {
     const em = orm.em.fork();
     const user = em.create(User, { firstname: "Alice", email: "a@mail.com" });
+    const product = em.create(Product, {
+      category: "pizza",
+      name: "Margherita",
+      description: "",
+      img: "https://cdn.example.com/margherita.png",
+      calories: 0,
+      protein: "",
+      totalFat: "",
+      carbohydrates: "",
+      sodium: "",
+    });
+    const productSize = em.create(ProductSize, {
+      product,
+      type: "small",
+      price: 1999,
+      volume: 0,
+    });
 
     return em.create(Order, {
       user,
@@ -41,7 +64,13 @@ describe("OrderMapper", () => {
       totalPrice: 5997,
       createdAt: new Date("2026-11-28T12:00:00.000Z"),
       items: [
-        { name: "Margherita", size: "small", unitPrice: 1999, quantity: 3 },
+        {
+          productSize: withProductSize ? productSize : null,
+          name: "Margherita",
+          size: "small",
+          unitPrice: 1999,
+          quantity: 3,
+        },
       ],
     }) as OrderWithItems;
   }
@@ -65,6 +94,7 @@ describe("OrderMapper", () => {
           items: [
             Object.assign(new OrderItemResponseDto(), {
               name: "Margherita",
+              img: "https://cdn.example.com/margherita.png",
               size: "small",
               unitPrice: 1999,
               quantity: 3,
@@ -72,6 +102,20 @@ describe("OrderMapper", () => {
           ],
         }),
       );
+    });
+
+    it("returns a null image for an item whose product size was deleted", () => {
+      const order = makeOrder({ withProductSize: false });
+
+      expect(OrderMapper.toResponse(order).items).toStrictEqual([
+        Object.assign(new OrderItemResponseDto(), {
+          name: "Margherita",
+          img: null,
+          size: "small",
+          unitPrice: 1999,
+          quantity: 3,
+        }),
+      ]);
     });
   });
 

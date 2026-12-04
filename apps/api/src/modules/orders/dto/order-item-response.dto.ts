@@ -1,9 +1,20 @@
 import type { OrderItemResponse } from "@khrumko-pizza/types";
-import { Expose } from "class-transformer";
+import { Expose, Transform } from "class-transformer";
+
+type SerializedOrderItem = {
+  productSize: { product: { img: string } } | null;
+};
 
 export class OrderItemResponseDto implements OrderItemResponse {
   @Expose()
   name!: string;
+
+  @Expose()
+  @Transform(
+    ({ obj }: { obj: SerializedOrderItem }) =>
+      obj.productSize?.product.img ?? null,
+  )
+  img!: string | null;
 
   @Expose()
   size!: string;

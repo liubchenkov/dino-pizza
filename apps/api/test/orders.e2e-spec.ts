@@ -46,7 +46,7 @@ describe("Orders (e2e)", () => {
       .useValue(stripe)
       .compile();
 
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication({ rawBody: true });
     configureApp(app);
     await app.init();
 
@@ -168,9 +168,38 @@ describe("Orders (e2e)", () => {
           courierComment: "Ring twice",
         },
         items: [
-          { name: "Margherita", size: "small", unitPrice: 1999, quantity: 2 },
+          {
+            name: "Margherita",
+            img: "https://cdn.example.com/Margherita.png",
+            size: "small",
+            unitPrice: 1999,
+            quantity: 2,
+          },
         ],
       });
+    });
+
+    it("keeps the item but drops its image when the product size is deleted", async () => {
+      const cookie = await loggedIn();
+      const { productId, sizeId } = await seedProduct("Margherita", 1999);
+      await addToCart(cookie, productId);
+      const placed = await placeOrder(cookie).expect(201);
+
+      await orm.em.fork().nativeDelete(ProductSize, { id: sizeId });
+
+      const res = await http()
+        .get(`/api/orders/${placed.body.orderId}`)
+        .set("Cookie", cookie)
+        .expect(200);
+      expect(res.body.items).toStrictEqual([
+        {
+          name: "Margherita",
+          img: null,
+          size: "small",
+          unitPrice: 1999,
+          quantity: 1,
+        },
+      ]);
     });
 
     it("keeps the snapshot when the product price changes later", async () => {
