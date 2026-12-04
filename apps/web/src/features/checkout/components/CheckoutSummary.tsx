@@ -1,6 +1,5 @@
 "use client";
 
-import { Checkbox } from "@base-ui/react/checkbox";
 import { CirclePlus } from "lucide-react";
 
 import { formatPrice } from "@/shared/lib/formatPrice";
@@ -16,8 +15,6 @@ type CheckoutSummaryProps = {
   totalPrice: number;
   paymentMethod: PaymentMethod;
   onPaymentMethodChange: (method: PaymentMethod) => void;
-  payWithoutBinding: boolean;
-  onPayWithoutBindingChange: (value: boolean) => void;
   canSubmit: boolean;
   submitError: string | undefined;
 };
@@ -27,8 +24,6 @@ export function CheckoutSummary({
   totalPrice,
   paymentMethod,
   onPaymentMethodChange,
-  payWithoutBinding,
-  onPayWithoutBindingChange,
   canSubmit,
   submitError,
 }: CheckoutSummaryProps) {
@@ -68,19 +63,6 @@ export function CheckoutSummary({
           Новая карта
         </button>
       </section>
-
-      <label className="flex cursor-pointer items-center gap-2">
-        <Checkbox.Root
-          checked={payWithoutBinding}
-          onCheckedChange={onPayWithoutBindingChange}
-          className="flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] border-border bg-background outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:border-foreground"
-        >
-          <Checkbox.Indicator className="size-2 rounded-full bg-foreground" />
-        </Checkbox.Root>
-        <Text as="span" weight="medium">
-          Оплатить без привязки
-        </Text>
-      </label>
 
       <div className="flex flex-col gap-2">
         <Text

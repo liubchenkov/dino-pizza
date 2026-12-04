@@ -62,8 +62,6 @@ export function CheckoutForm() {
             totalPrice={state.cart.totalPrice}
             paymentMethod={state.paymentMethod}
             onPaymentMethodChange={functions.setPaymentMethod}
-            payWithoutBinding={state.payWithoutBinding}
-            onPayWithoutBindingChange={functions.setPayWithoutBinding}
             canSubmit={state.canSubmit}
             submitError={state.submitError}
           />
