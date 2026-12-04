@@ -86,3 +86,13 @@ Migration and seed scripts change the database: ask before running them (see bel
 
 oxfmt (config: `.oxfmtrc.json` in the root) formats the whole repo: double quotes, semicolons, sorted imports and Tailwind classes.
 Run `pnpm format` after changes; `pnpm format:check` must pass before a task is finished. Do not add Prettier.
+
+### Response style
+
+- Keep all responses short and concise by default.
+- After every code change, briefly summarize what was changed (1–3 sentences).
+- Do not provide lengthy explanations, background theory, or step-by-step instructions unless I explicitly ask.
+- If I ask "why", "explain", or "how does it work", explain only the specific topic I asked about.
+- Provide detailed explanations, examples, and step-by-step walkthroughs only when explicitly requested.
+- Prefer direct answers over unnecessary introductions, summaries, and repetition.
+- Do not repeat information I already know or that was covered earlier unless relevant.
