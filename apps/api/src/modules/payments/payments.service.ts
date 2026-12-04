@@ -1,5 +1,12 @@
-import { Injectable, InternalServerErrorException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+} from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import Stripe from "stripe";
+
+import type { EnvironmentVariables } from "@/config/env.validation.js";
 
 import { PaymentCustomerRepository } from "./payment-customer.repository.js";
 import type {
@@ -12,6 +19,7 @@ export class PaymentsService {
   constructor(
     private readonly customers: PaymentCustomerRepository,
     private readonly stripe: Stripe,
+    private readonly config: ConfigService<EnvironmentVariables, true>,
   ) {}
 
   async getOrCreateCustomerId(userId: string): Promise<string> {
@@ -74,5 +82,27 @@ export class PaymentsService {
     }
 
     return paymentIntent.client_secret;
+  }
+
+  constructWebhookEvent(
+    rawBody: Buffer | undefined,
+    signature: string | undefined,
+  ): Stripe.Event {
+    if (!rawBody || !signature) {
+      throw new BadRequestException("Missing webhook payload or signature");
+    }
+
+    try {
+      return this.stripe.webhooks.constructEvent(
+        rawBody,
+        signature,
+        this.config.getOrThrow("STRIPE_WEBHOOK_SECRET"),
+      );
+    } catch (error) {
+      if (error instanceof Stripe.errors.StripeSignatureVerificationError) {
+        throw new BadRequestException("Invalid webhook signature");
+      }
+      throw error;
+    }
   }
 }

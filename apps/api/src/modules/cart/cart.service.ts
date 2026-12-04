@@ -26,6 +26,10 @@ export class CartService {
     return CartMapper.toResponse(items, getTotals(items));
   }
 
+  async clearCart(userId: string): Promise<void> {
+    await this.cartItems.deleteByUser(userId);
+  }
+
   getItemsWithProducts(userId: string): Promise<CartItemWithProduct[]> {
     return this.cartItems.findByUser(userId);
   }

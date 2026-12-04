@@ -1,9 +1,11 @@
+import type { EntityManager } from "@mikro-orm/postgresql";
 import {
   BadRequestException,
   ConflictException,
   InternalServerErrorException,
   NotFoundException,
 } from "@nestjs/common";
+import type Stripe from "stripe";
 
 import type { CartService } from "@/modules/cart/cart.service.js";
 import type { PaymentsService } from "@/modules/payments/payments.service.js";
@@ -23,9 +25,14 @@ describe("OrdersService", () => {
   const flush = vi.fn();
   const findOneWithItemsByIdAndUser = vi.fn();
   const findOneByIdAndUser = vi.fn();
+  const markPaid = vi.fn();
+  const markFailed = vi.fn();
   const getItemsWithProducts = vi.fn();
+  const clearCart = vi.fn();
   const createPaymentIntent = vi.fn();
   const getClientSecret = vi.fn();
+  const constructWebhookEvent = vi.fn();
+  const transactional = vi.fn();
   const service = new OrdersService(
     {
       create,
@@ -33,9 +40,16 @@ describe("OrdersService", () => {
       flush,
       findOneWithItemsByIdAndUser,
       findOneByIdAndUser,
+      markPaid,
+      markFailed,
     } as unknown as OrderRepository,
-    { getItemsWithProducts } as unknown as CartService,
-    { createPaymentIntent, getClientSecret } as unknown as PaymentsService,
+    { getItemsWithProducts, clearCart } as unknown as CartService,
+    {
+      createPaymentIntent,
+      getClientSecret,
+      constructWebhookEvent,
+    } as unknown as PaymentsService,
+    { transactional } as unknown as EntityManager,
   );
   const toResponse = vi.spyOn(OrderMapper, "toResponse");
   const toPlaceOrderResponse = vi.spyOn(OrderMapper, "toPlaceOrderResponse");
@@ -324,6 +338,102 @@ describe("OrdersService", () => {
       ).rejects.toThrow(InternalServerErrorException);
 
       expect(getClientSecret).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("handlePaymentWebhook", () => {
+    const rawBody = Buffer.from("{}");
+    const signature = "t=1,v1=abc";
+    const makeEvent = (type: string, paymentIntentId = "pi_1") =>
+      ({ type, data: { object: { id: paymentIntentId } } }) as Stripe.Event;
+
+    beforeEach(() => {
+      transactional.mockImplementation((callback: () => Promise<unknown>) =>
+        callback(),
+      );
+    });
+
+    it("verifies the event with the raw body and the signature", async () => {
+      constructWebhookEvent.mockReturnValue(makeEvent("customer.created"));
+
+      await service.handlePaymentWebhook(rawBody, signature);
+
+      expect(constructWebhookEvent).toHaveBeenCalledWith(rawBody, signature);
+    });
+
+    it("changes nothing when the event cannot be verified", async () => {
+      constructWebhookEvent.mockImplementation(() => {
+        throw new BadRequestException("Invalid webhook signature");
+      });
+
+      await expect(
+        service.handlePaymentWebhook(rawBody, signature),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(markPaid).not.toHaveBeenCalled();
+      expect(markFailed).not.toHaveBeenCalled();
+    });
+
+    it("marks the order paid and clears the cart in one transaction", async () => {
+      constructWebhookEvent.mockReturnValue(
+        makeEvent("payment_intent.succeeded"),
+      );
+      markPaid.mockResolvedValue("user-1");
+
+      await service.handlePaymentWebhook(rawBody, signature);
+
+      expect(transactional).toHaveBeenCalledOnce();
+      expect(markPaid).toHaveBeenCalledWith("pi_1");
+      expect(clearCart).toHaveBeenCalledWith("user-1");
+    });
+
+    it("writes nothing outside the transaction callback", async () => {
+      constructWebhookEvent.mockReturnValue(
+        makeEvent("payment_intent.succeeded"),
+      );
+      transactional.mockResolvedValue(undefined);
+
+      await service.handlePaymentWebhook(rawBody, signature);
+
+      expect(markPaid).not.toHaveBeenCalled();
+      expect(clearCart).not.toHaveBeenCalled();
+    });
+
+    it("does not clear the cart again for a repeated success event", async () => {
+      constructWebhookEvent.mockReturnValue(
+        makeEvent("payment_intent.succeeded"),
+      );
+      markPaid.mockResolvedValue(null);
+
+      await service.handlePaymentWebhook(rawBody, signature);
+
+      expect(markPaid).toHaveBeenCalledWith("pi_1");
+      expect(clearCart).not.toHaveBeenCalled();
+    });
+
+    it("marks the order failed for a failed payment and keeps the cart", async () => {
+      constructWebhookEvent.mockReturnValue(
+        makeEvent("payment_intent.payment_failed"),
+      );
+
+      await service.handlePaymentWebhook(rawBody, signature);
+
+      expect(markFailed).toHaveBeenCalledWith("pi_1");
+      expect(markPaid).not.toHaveBeenCalled();
+      expect(clearCart).not.toHaveBeenCalled();
+    });
+
+    it("ignores other event types", async () => {
+      constructWebhookEvent.mockReturnValue(makeEvent("customer.created"));
+
+      await expect(
+        service.handlePaymentWebhook(rawBody, signature),
+      ).resolves.toBeUndefined();
+
+      expect(transactional).not.toHaveBeenCalled();
+      expect(markPaid).not.toHaveBeenCalled();
+      expect(markFailed).not.toHaveBeenCalled();
+      expect(clearCart).not.toHaveBeenCalled();
     });
   });
 });

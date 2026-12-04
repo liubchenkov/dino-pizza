@@ -15,6 +15,7 @@ describe("CartService", () => {
   const findByUser = vi.fn();
   const findOneByIdAndUser = vi.fn();
   const addOrIncrement = vi.fn();
+  const deleteByUser = vi.fn();
   const flush = vi.fn();
   const remove = vi.fn();
   const getDefaultSizeId = vi.fn();
@@ -23,6 +24,7 @@ describe("CartService", () => {
       findByUser,
       findOneByIdAndUser,
       addOrIncrement,
+      deleteByUser,
       flush,
       remove,
     } as unknown as CartItemRepository,
@@ -154,6 +156,14 @@ describe("CartService", () => {
       );
 
       expect(remove).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("clearCart", () => {
+    it("deletes all items of the user", async () => {
+      await service.clearCart("user-1");
+
+      expect(deleteByUser).toHaveBeenCalledExactlyOnceWith("user-1");
     });
   });
 });

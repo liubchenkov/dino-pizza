@@ -23,6 +23,10 @@ export class CartItemRepository extends BaseRepository<CartItem> {
     return this.findOne({ id, user: userId });
   }
 
+  async deleteByUser(userId: string): Promise<void> {
+    await this.nativeDelete({ user: userId });
+  }
+
   async addOrIncrement(userId: string, productSizeId: string): Promise<void> {
     await this.createQueryBuilder()
       .insert({

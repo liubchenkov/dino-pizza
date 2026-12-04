@@ -1,3 +1,4 @@
+import { EntityManager } from "@mikro-orm/postgresql";
 import {
   BadRequestException,
   ConflictException,
@@ -5,6 +6,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from "@nestjs/common";
+import type Stripe from "stripe";
 
 import { CartService } from "@/modules/cart/cart.service.js";
 import { PaymentsService } from "@/modules/payments/payments.service.js";
@@ -23,6 +25,7 @@ export class OrdersService {
     private readonly orders: OrderRepository,
     private readonly cartService: CartService,
     private readonly paymentsService: PaymentsService,
+    private readonly em: EntityManager,
   ) {}
 
   async placeOrder(
@@ -114,5 +117,37 @@ export class OrdersService {
     );
 
     return OrderMapper.toPaymentResponse(order, clientSecret);
+  }
+
+  async handlePaymentWebhook(
+    rawBody: Buffer | undefined,
+    signature: string | undefined,
+  ): Promise<void> {
+    const event = this.paymentsService.constructWebhookEvent(
+      rawBody,
+      signature,
+    );
+
+    await this.handlePaymentEvent(event);
+  }
+
+  private async handlePaymentEvent(event: Stripe.Event): Promise<void> {
+    switch (event.type) {
+      case "payment_intent.succeeded": {
+        const paymentIntentId = event.data.object.id;
+        await this.em.transactional(async () => {
+          const userId = await this.orders.markPaid(paymentIntentId);
+          if (userId) {
+            await this.cartService.clearCart(userId);
+          }
+        });
+        return;
+      }
+      case "payment_intent.payment_failed":
+        await this.orders.markFailed(event.data.object.id);
+        return;
+      default:
+        return;
+    }
   }
 }

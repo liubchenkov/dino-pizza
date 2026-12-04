@@ -7,10 +7,11 @@ import { PaymentsModule } from "@/modules/payments/payments.module.js";
 import { Order } from "./entities/order.entity.js";
 import { OrdersController } from "./orders.controller.js";
 import { OrdersService } from "./orders.service.js";
+import { PaymentWebhookController } from "./payment-webhook.controller.js";
 
 @Module({
   imports: [MikroOrmModule.forFeature([Order]), CartModule, PaymentsModule],
-  controllers: [OrdersController],
+  controllers: [OrdersController, PaymentWebhookController],
   providers: [OrdersService],
 })
 export class OrdersModule {}

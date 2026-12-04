@@ -1,5 +1,11 @@
-import { InternalServerErrorException } from "@nestjs/common";
-import type Stripe from "stripe";
+import {
+  BadRequestException,
+  InternalServerErrorException,
+} from "@nestjs/common";
+import type { ConfigService } from "@nestjs/config";
+import Stripe from "stripe";
+
+import type { EnvironmentVariables } from "@/config/env.validation.js";
 
 import type { PaymentCustomerRepository } from "./payment-customer.repository.js";
 import { PaymentsService } from "./payments.service.js";
@@ -11,6 +17,8 @@ describe("PaymentsService", () => {
   const createCustomer = vi.fn();
   const createPaymentIntent = vi.fn();
   const retrievePaymentIntent = vi.fn();
+  const constructEvent = vi.fn();
+  const getOrThrow = vi.fn();
   const service = new PaymentsService(
     {
       findOneByUser,
@@ -23,7 +31,9 @@ describe("PaymentsService", () => {
         create: createPaymentIntent,
         retrieve: retrievePaymentIntent,
       },
+      webhooks: { constructEvent },
     } as unknown as Stripe,
+    { getOrThrow } as unknown as ConfigService<EnvironmentVariables, true>,
   );
 
   beforeEach(() => {
@@ -154,6 +164,64 @@ describe("PaymentsService", () => {
       await expect(service.getClientSecret("pi_1")).rejects.toThrow(
         InternalServerErrorException,
       );
+    });
+  });
+
+  describe("constructWebhookEvent", () => {
+    const rawBody = Buffer.from('{"id":"evt_1"}');
+
+    beforeEach(() => {
+      getOrThrow.mockReturnValue("whsec_test");
+    });
+
+    it("verifies the raw body with the signature and the webhook secret", () => {
+      const event = { id: "evt_1" } as Stripe.Event;
+      constructEvent.mockReturnValue(event);
+
+      expect(service.constructWebhookEvent(rawBody, "t=1,v1=abc")).toBe(event);
+
+      expect(getOrThrow).toHaveBeenCalledWith("STRIPE_WEBHOOK_SECRET");
+      expect(constructEvent).toHaveBeenCalledWith(
+        rawBody,
+        "t=1,v1=abc",
+        "whsec_test",
+      );
+    });
+
+    it.each([
+      ["the raw body", undefined, "t=1,v1=abc"],
+      ["the signature", rawBody, undefined],
+    ])("throws 400 without %s", (_, body, signature) => {
+      expect(() => service.constructWebhookEvent(body, signature)).toThrow(
+        BadRequestException,
+      );
+
+      expect(constructEvent).not.toHaveBeenCalled();
+    });
+
+    it("throws 400 for an invalid signature", () => {
+      constructEvent.mockImplementation(() => {
+        throw new Stripe.errors.StripeSignatureVerificationError(
+          "t=1,v1=bad",
+          rawBody,
+          { message: "No signatures found" },
+        );
+      });
+
+      expect(() =>
+        service.constructWebhookEvent(rawBody, "t=1,v1=bad"),
+      ).toThrow(BadRequestException);
+    });
+
+    it("rethrows other errors unchanged", () => {
+      const error = new Error("Missing STRIPE_WEBHOOK_SECRET");
+      getOrThrow.mockImplementation(() => {
+        throw error;
+      });
+
+      expect(() =>
+        service.constructWebhookEvent(rawBody, "t=1,v1=abc"),
+      ).toThrow(error);
     });
   });
 });

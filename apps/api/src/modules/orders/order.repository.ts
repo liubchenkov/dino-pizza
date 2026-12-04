@@ -20,4 +20,26 @@ export class OrderRepository extends BaseRepository<Order> {
       { populate: ["items"], orderBy: { items: { id: "asc" } } },
     );
   }
+
+  async markPaid(paymentIntentId: string): Promise<string | null> {
+    const updatedCount = await this.nativeUpdate(
+      { stripePaymentIntentId: paymentIntentId, status: { $ne: "paid" } },
+      { status: "paid", paidAt: new Date() },
+    );
+    if (updatedCount === 0) {
+      return null;
+    }
+
+    const order = await this.findOneOrFail({
+      stripePaymentIntentId: paymentIntentId,
+    });
+    return order.user.id;
+  }
+
+  async markFailed(paymentIntentId: string): Promise<void> {
+    await this.nativeUpdate(
+      { stripePaymentIntentId: paymentIntentId, status: { $ne: "paid" } },
+      { status: "payment_failed" },
+    );
+  }
 }
