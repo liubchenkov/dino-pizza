@@ -62,8 +62,12 @@ export class OrdersService {
       user: userId,
       phone: dto.phone,
       address: {
+        city: dto.address.city,
         street: dto.address.street,
         house: dto.address.house,
+        entrance: dto.address.entrance ?? null,
+        doorCode: dto.address.doorCode ?? null,
+        floor: dto.address.floor ?? null,
         apartment: dto.address.apartment ?? null,
         courierComment: dto.address.courierComment ?? null,
       },

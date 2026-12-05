@@ -110,6 +110,7 @@ describe("Auth (e2e)", () => {
         phone: null,
         city: null,
         avatarUrl: null,
+        address: null,
       });
     });
 
@@ -258,6 +259,7 @@ describe("Auth (e2e)", () => {
         phone: null,
         city: null,
         avatarUrl: null,
+        address: null,
       });
     });
   });

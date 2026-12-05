@@ -3,9 +3,15 @@ import {
   HiddenProps,
   OptionalProps,
 } from "@mikro-orm/core";
-import { Entity, PrimaryKey, Property } from "@mikro-orm/decorators/legacy";
+import {
+  Embedded,
+  Entity,
+  PrimaryKey,
+  Property,
+} from "@mikro-orm/decorators/legacy";
 import { v7 as uuidv7 } from "uuid";
 
+import { SavedAddress } from "./saved-address.embeddable.js";
 import { UserRepository } from "./user.repository.js";
 
 @Entity({ tableName: "users", repository: () => UserRepository })
@@ -18,6 +24,7 @@ export class User {
     | "phone"
     | "city"
     | "avatarUrl"
+    | "address"
     | "passwordHash"
     | "createdAt";
   [HiddenProps]?: "passwordHash";
@@ -48,6 +55,9 @@ export class User {
 
   @Property({ type: "string", nullable: true })
   avatarUrl: string | null = null;
+
+  @Embedded({ entity: () => SavedAddress, nullable: true })
+  address: SavedAddress | null = null;
 
   @Property({ type: "datetime" })
   createdAt: Date = new Date();

@@ -20,6 +20,12 @@ export class DeliveryAddressDto implements DeliveryAddressRequest {
   @Trim()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
+  city!: string;
+
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
   @MaxLength(200)
   street!: string;
 
@@ -28,6 +34,24 @@ export class DeliveryAddressDto implements DeliveryAddressRequest {
   @IsNotEmpty()
   @MaxLength(20)
   house!: string;
+
+  @Trim()
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  entrance?: string;
+
+  @Trim()
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  doorCode?: string;
+
+  @Trim()
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  floor?: string;
 
   @Trim()
   @IsOptional()

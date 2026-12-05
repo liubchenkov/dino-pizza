@@ -117,7 +117,7 @@ describe("Orders (e2e)", () => {
 
   const validBody = {
     phone: "+48500100200",
-    address: { street: "Marszałkowska", house: "10" },
+    address: { city: "Warszawa", street: "Marszałkowska", house: "10" },
     saveCard: false,
   };
 
@@ -141,8 +141,12 @@ describe("Orders (e2e)", () => {
       const placed = await placeOrder(cookie, {
         phone: "+48500100200",
         address: {
+          city: "Warszawa",
           street: "Marszałkowska",
           house: "10",
+          entrance: "2",
+          doorCode: "1234",
+          floor: "3",
           apartment: "5",
           courierComment: "Ring twice",
         },
@@ -162,8 +166,12 @@ describe("Orders (e2e)", () => {
         totalPrice: 3998,
         createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.+Z$/),
         address: {
+          city: "Warszawa",
           street: "Marszałkowska",
           house: "10",
+          entrance: "2",
+          doorCode: "1234",
+          floor: "3",
           apartment: "5",
           courierComment: "Ring twice",
         },
@@ -235,8 +243,12 @@ describe("Orders (e2e)", () => {
         .set("Cookie", cookie)
         .expect(200);
       expect(res.body.address).toStrictEqual({
+        city: "Warszawa",
         street: "Marszałkowska",
         house: "10",
+        entrance: null,
+        doorCode: null,
+        floor: null,
         apartment: null,
         courierComment: null,
       });
@@ -283,6 +295,18 @@ describe("Orders (e2e)", () => {
         { ...validBody, address: "Marszałkowska 10" },
         { ...validBody, address: { street: "Marszałkowska" } },
         { ...validBody, address: { street: "  ", house: "10" } },
+        {
+          ...validBody,
+          address: { street: "Marszałkowska", house: "10" },
+        },
+        {
+          ...validBody,
+          address: { ...validBody.address, city: "x".repeat(101) },
+        },
+        {
+          ...validBody,
+          address: { ...validBody.address, doorCode: "x".repeat(21) },
+        },
         { ...validBody, totalPrice: 1 },
         { ...validBody, address: { ...validBody.address, floor: 3 } },
       ];

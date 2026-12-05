@@ -95,7 +95,7 @@ describe("OrdersService", () => {
 
   const dto: PlaceOrderDto = {
     phone: "+48500100200",
-    address: { street: "Marszałkowska", house: "10" },
+    address: { city: "Warszawa", street: "Marszałkowska", house: "10" },
     saveCard: false,
   };
 
@@ -114,8 +114,12 @@ describe("OrdersService", () => {
         user: "user-1",
         phone: "+48500100200",
         address: {
+          city: "Warszawa",
           street: "Marszałkowska",
           house: "10",
+          entrance: null,
+          doorCode: null,
+          floor: null,
           apartment: null,
           courierComment: null,
         },
@@ -153,8 +157,12 @@ describe("OrdersService", () => {
       await service.placeOrder("user-1", {
         phone: "+48500100200",
         address: {
+          city: "Warszawa",
           street: "Marszałkowska",
           house: "10",
+          entrance: "2",
+          doorCode: "1234",
+          floor: "3",
           apartment: "5",
           courierComment: "Ring twice",
         },
@@ -164,8 +172,12 @@ describe("OrdersService", () => {
       expect(create).toHaveBeenCalledWith(
         expect.objectContaining({
           address: {
+            city: "Warszawa",
             street: "Marszałkowska",
             house: "10",
+            entrance: "2",
+            doorCode: "1234",
+            floor: "3",
             apartment: "5",
             courierComment: "Ring twice",
           },

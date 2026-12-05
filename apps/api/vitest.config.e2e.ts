@@ -16,6 +16,7 @@ export default defineConfig({
       JWT_SECRET: "e2e-test-secret-that-is-at-least-32-chars",
       STRIPE_SECRET_KEY: "sk_test_e2e",
       STRIPE_WEBHOOK_SECRET: "whsec_e2e",
+      NOMINATIM_USER_AGENT: "khrumko-pizza-e2e",
     },
     globalSetup: ["./test/global-setup.ts"],
     fileParallelism: false,

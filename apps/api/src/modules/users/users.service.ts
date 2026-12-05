@@ -5,7 +5,11 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 
+import type { SaveAddressDto } from "./dto/save-address.dto.js";
+import type { UserResponseDto } from "./dto/user-response.dto.js";
+import { SavedAddress } from "./saved-address.embeddable.js";
 import type { User } from "./user.entity.js";
+import { UserMapper } from "./user.mapper.js";
 import { UserRepository } from "./user.repository.js";
 
 export type CreateUserInput = {
@@ -67,6 +71,30 @@ export class UsersService {
     }
 
     return user;
+  }
+
+  async saveAddress(
+    userId: string,
+    dto: SaveAddressDto,
+  ): Promise<UserResponseDto> {
+    const user = await this.getById(userId);
+
+    user.address = Object.assign(new SavedAddress(), {
+      city: dto.city,
+      street: dto.street,
+      house: dto.house,
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+      entrance: dto.entrance ?? null,
+      doorCode: dto.doorCode ?? null,
+      floor: dto.floor ?? null,
+      apartment: dto.apartment ?? null,
+      courierComment: dto.courierComment ?? null,
+    });
+
+    await this.users.persist(user).flush();
+
+    return UserMapper.toResponse(user);
   }
 }
 

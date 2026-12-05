@@ -1,5 +1,7 @@
 import type { UserResponse } from "@khrumko-pizza/types";
-import { Expose } from "class-transformer";
+import { Expose, Type } from "class-transformer";
+
+import { SavedAddressResponseDto } from "./saved-address-response.dto.js";
 
 export class UserResponseDto implements UserResponse {
   @Expose()
@@ -25,4 +27,8 @@ export class UserResponseDto implements UserResponse {
 
   @Expose()
   avatarUrl!: string | null;
+
+  @Expose()
+  @Type(() => SavedAddressResponseDto)
+  address!: SavedAddressResponseDto | null;
 }

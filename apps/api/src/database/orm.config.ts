@@ -12,6 +12,7 @@ import { ProductIngredient } from "@/modules/products/entities/product-ingredien
 import { ProductOption } from "@/modules/products/entities/product-option.entity.js";
 import { ProductSize } from "@/modules/products/entities/product-size.entity.js";
 import { Product } from "@/modules/products/entities/product.entity.js";
+import { SavedAddress } from "@/modules/users/saved-address.embeddable.js";
 import { User } from "@/modules/users/user.entity.js";
 
 export function createOrmConfig(clientUrl: string) {
@@ -19,6 +20,7 @@ export function createOrmConfig(clientUrl: string) {
     clientUrl,
     entities: [
       User,
+      SavedAddress,
       AuthSession,
       Product,
       ProductSize,

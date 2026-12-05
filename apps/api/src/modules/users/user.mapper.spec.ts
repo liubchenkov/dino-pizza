@@ -2,7 +2,9 @@ import { MikroORM } from "@mikro-orm/postgresql";
 
 import { createOrmConfig } from "@/database/orm.config.js";
 
+import { SavedAddressResponseDto } from "./dto/saved-address-response.dto.js";
 import { UserResponseDto } from "./dto/user-response.dto.js";
+import { SavedAddress } from "./saved-address.embeddable.js";
 import { User } from "./user.entity.js";
 import { UserMapper } from "./user.mapper.js";
 
@@ -43,6 +45,41 @@ describe("UserMapper", () => {
           phone: null,
           city: null,
           avatarUrl: null,
+          address: null,
+        }),
+      );
+    });
+
+    it("maps the saved address to exactly its public fields", () => {
+      const user = makeUser({
+        address: Object.assign(new SavedAddress(), {
+          city: "Warszawa",
+          street: "Marszałkowska",
+          house: "28",
+          latitude: 52.2297,
+          longitude: 21.0122,
+          entrance: "2",
+          doorCode: null,
+          floor: "5",
+          apartment: null,
+          courierComment: "Call me",
+        }),
+      });
+
+      const result = UserMapper.toResponse(user);
+
+      expect(result.address).toStrictEqual(
+        Object.assign(new SavedAddressResponseDto(), {
+          city: "Warszawa",
+          street: "Marszałkowska",
+          house: "28",
+          latitude: 52.2297,
+          longitude: 21.0122,
+          entrance: "2",
+          doorCode: null,
+          floor: "5",
+          apartment: null,
+          courierComment: "Call me",
         }),
       );
     });

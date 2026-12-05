@@ -1,6 +1,10 @@
 export interface DeliveryAddressRequest {
+  city: string;
   street: string;
   house: string;
+  entrance?: string;
+  doorCode?: string;
+  floor?: string;
   apartment?: string;
   courierComment?: string;
 }
@@ -23,8 +27,12 @@ export interface OrderPaymentResponse {
 export type OrderStatus = "pending_payment" | "paid" | "payment_failed";
 
 export interface DeliveryAddressResponse {
+  city: string;
   street: string;
   house: string;
+  entrance: string | null;
+  doorCode: string | null;
+  floor: string | null;
   apartment: string | null;
   courierComment: string | null;
 }

@@ -4,6 +4,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsString,
+  IsUrl,
   Matches,
   Max,
   Min,
@@ -53,6 +54,13 @@ export class EnvironmentVariables {
 
   @Matches(/^whsec_/)
   STRIPE_WEBHOOK_SECRET: string;
+
+  @IsUrl({ require_tld: false })
+  NOMINATIM_BASE_URL: string = "https://nominatim.openstreetmap.org";
+
+  @IsString()
+  @IsNotEmpty()
+  NOMINATIM_USER_AGENT: string;
 }
 
 export function validateEnv(
