@@ -23,6 +23,12 @@ export const PAYMENT_QUERIES = {
       queryFn: () => paymentsApi.getOrderPayment(orderId),
     }),
 
+  savedCards: () =>
+    queryOptions({
+      queryKey: [...PAYMENT_QUERIES.all(), "savedCards"] as const,
+      queryFn: () => paymentsApi.listSavedCards(),
+    }),
+
   paymentIntentStatus: (orderId: string, clientSecret: string) =>
     queryOptions({
       queryKey: [

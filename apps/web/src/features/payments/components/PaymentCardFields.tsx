@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 
 import { Text } from "@/shared/ui/text";
 
-import type { CardFieldChangeEvent } from "../hooks/usePaymentForm";
+import type { CardFieldChangeEvent } from "../hooks/usePaymentConfirmForm";
 
 const cardElementStyle: StripeElementStyle = {
   base: {

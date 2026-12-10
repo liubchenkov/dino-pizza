@@ -7,6 +7,7 @@ import Stripe from "stripe";
 
 import type { EnvironmentVariables } from "@/config/env.validation.js";
 
+import { SavedCardResponseDto } from "./dto/saved-card-response.dto.js";
 import type { PaymentCustomerRepository } from "./payment-customer.repository.js";
 import { PaymentsService } from "./payments.service.js";
 
@@ -15,6 +16,7 @@ describe("PaymentsService", () => {
   const findOneByUserOrFail = vi.fn();
   const insertIfNotExists = vi.fn();
   const createCustomer = vi.fn();
+  const listPaymentMethods = vi.fn();
   const createPaymentIntent = vi.fn();
   const retrievePaymentIntent = vi.fn();
   const constructEvent = vi.fn();
@@ -26,7 +28,10 @@ describe("PaymentsService", () => {
       insertIfNotExists,
     } as unknown as PaymentCustomerRepository,
     {
-      customers: { create: createCustomer },
+      customers: {
+        create: createCustomer,
+        listPaymentMethods,
+      },
       paymentIntents: {
         create: createPaymentIntent,
         retrieve: retrievePaymentIntent,
@@ -164,6 +169,79 @@ describe("PaymentsService", () => {
       await expect(service.getClientSecret("pi_1")).rejects.toThrow(
         InternalServerErrorException,
       );
+    });
+  });
+
+  describe("listSavedCards", () => {
+    const card = (id: string, fingerprint: string | null) => ({
+      id,
+      card: {
+        brand: "visa",
+        last4: "4242",
+        exp_month: 12,
+        exp_year: 2030,
+        fingerprint,
+      },
+    });
+
+    it("returns an empty list without calling Stripe for a user with no customer", async () => {
+      findOneByUser.mockResolvedValue(null);
+
+      await expect(service.listSavedCards("user-1")).resolves.toStrictEqual([]);
+
+      expect(listPaymentMethods).not.toHaveBeenCalled();
+      expect(createCustomer).not.toHaveBeenCalled();
+    });
+
+    it("lists the card payment methods of the user's customer", async () => {
+      findOneByUser.mockResolvedValue({ stripeCustomerId: "cus_stored" });
+      listPaymentMethods.mockResolvedValue({ data: [card("pm_1", "fp_1")] });
+
+      await expect(service.listSavedCards("user-1")).resolves.toStrictEqual([
+        Object.assign(new SavedCardResponseDto(), {
+          id: "pm_1",
+          brand: "visa",
+          last4: "4242",
+          expMonth: 12,
+          expYear: 2030,
+        }),
+      ]);
+
+      expect(findOneByUser).toHaveBeenCalledWith("user-1");
+      expect(listPaymentMethods).toHaveBeenCalledWith("cus_stored", {
+        type: "card",
+        limit: 100,
+      });
+    });
+
+    it("keeps only the newest payment method of the same card", async () => {
+      findOneByUser.mockResolvedValue({ stripeCustomerId: "cus_stored" });
+      listPaymentMethods.mockResolvedValue({
+        data: [
+          card("pm_new", "fp_1"),
+          card("pm_other", "fp_2"),
+          card("pm_old", "fp_1"),
+        ],
+      });
+
+      const result = await service.listSavedCards("user-1");
+
+      expect(result.map(({ id }) => id)).toStrictEqual(["pm_new", "pm_other"]);
+    });
+
+    it("keeps cards without a fingerprint and drops payment methods without a card", async () => {
+      findOneByUser.mockResolvedValue({ stripeCustomerId: "cus_stored" });
+      listPaymentMethods.mockResolvedValue({
+        data: [
+          card("pm_1", null),
+          card("pm_2", null),
+          { id: "pm_no_card", card: undefined },
+        ],
+      });
+
+      const result = await service.listSavedCards("user-1");
+
+      expect(result.map(({ id }) => id)).toStrictEqual(["pm_1", "pm_2"]);
     });
   });
 

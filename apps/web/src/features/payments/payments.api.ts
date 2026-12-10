@@ -1,4 +1,8 @@
-import type { OrderPaymentResponse, OrderResponse } from "@khrumko-pizza/types";
+import type {
+  OrderPaymentResponse,
+  OrderResponse,
+  SavedCardResponse,
+} from "@khrumko-pizza/types";
 import type { KyInstance } from "ky";
 
 import { http } from "@/shared/api/http.api";
@@ -18,6 +22,10 @@ export class PaymentsApi {
     return this.http
       .get(`orders/${orderId}/payment`)
       .json<OrderPaymentResponse>();
+  }
+
+  listSavedCards() {
+    return this.http.get("payments/cards").json<SavedCardResponse[]>();
   }
 }
 

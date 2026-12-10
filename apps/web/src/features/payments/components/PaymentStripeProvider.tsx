@@ -1,13 +1,18 @@
 "use client";
 
 import { Elements } from "@stripe/react-stripe-js";
-import type { StripeElementsOptions } from "@stripe/stripe-js";
+import type { StripeElementsOptionsClientSecret } from "@stripe/stripe-js";
 import type { ReactNode } from "react";
 
 import { stripePromise } from "../lib/stripePromise";
 
-const elementsOptions: StripeElementsOptions = {
+const elementsOptions: StripeElementsOptionsClientSecret = {
   locale: "ru",
+  appearance: {
+    variables: {
+      buttonExpressCheckoutBorderRadius: "9999px",
+    },
+  },
   fonts: [
     {
       cssSrc: "https://fonts.googleapis.com/css2?family=Nunito:wght@400;500",
@@ -16,14 +21,19 @@ const elementsOptions: StripeElementsOptions = {
 };
 
 type PaymentStripeProviderProps = {
+  clientSecret: string;
   children: ReactNode;
 };
 
 export function PaymentStripeProvider({
+  clientSecret,
   children,
 }: PaymentStripeProviderProps) {
   return (
-    <Elements stripe={stripePromise} options={elementsOptions}>
+    <Elements
+      stripe={stripePromise}
+      options={{ ...elementsOptions, clientSecret }}
+    >
       {children}
     </Elements>
   );

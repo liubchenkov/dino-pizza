@@ -1,12 +1,10 @@
 "use client";
 
-import { formatPrice } from "@/shared/lib/formatPrice";
-import { Button } from "@/shared/ui/button";
 import { Heading } from "@/shared/ui/heading";
 import { Text } from "@/shared/ui/text";
 
 import { usePaymentForm } from "../hooks/usePaymentForm";
-import { PaymentCardFields } from "./PaymentCardFields";
+import { PaymentConfirmForm } from "./PaymentConfirmForm";
 import { PaymentOrderDetails } from "./PaymentOrderDetails";
 import { PaymentStripeProvider } from "./PaymentStripeProvider";
 import { PaymentSuccess } from "./PaymentSuccess";
@@ -16,15 +14,7 @@ type PaymentFormProps = {
 };
 
 export function PaymentForm({ orderId }: PaymentFormProps) {
-  return (
-    <PaymentStripeProvider>
-      <PaymentFormContent orderId={orderId} />
-    </PaymentStripeProvider>
-  );
-}
-
-function PaymentFormContent({ orderId }: PaymentFormProps) {
-  const { state, functions } = usePaymentForm({ orderId });
+  const { state } = usePaymentForm({ orderId });
 
   if (state.isLoading) {
     return <Text className="text-muted-foreground">Загрузка…</Text>;
@@ -49,32 +39,20 @@ function PaymentFormContent({ orderId }: PaymentFormProps) {
       )}
 
       {state.orderPayment && (
-        <form noValidate onSubmit={functions.onSubmit} className="contents">
+        <>
           <PaymentOrderDetails
             orderId={orderId}
             amount={state.orderPayment.amount}
           />
 
-          <PaymentCardFields
-            disabled={state.isSubmitting}
-            error={state.cardError}
-            onFieldChange={functions.onCardFieldChange}
-          />
-
-          <Button
-            type="submit"
-            disabled={!state.canSubmit}
-            pending={state.isSubmitting}
-            className="h-13 w-full px-6"
-          >
-            Оплатить {formatPrice(state.orderPayment.amount)}
-          </Button>
-
-          <Text size="sm" className="text-muted-foreground">
-            Оплата не является реальной, списание денежных средств не
-            производится.
-          </Text>
-        </form>
+          <PaymentStripeProvider clientSecret={state.orderPayment.clientSecret}>
+            <PaymentConfirmForm
+              orderId={orderId}
+              clientSecret={state.orderPayment.clientSecret}
+              amount={state.orderPayment.amount}
+            />
+          </PaymentStripeProvider>
+        </>
       )}
     </div>
   );

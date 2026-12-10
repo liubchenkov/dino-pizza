@@ -8,10 +8,13 @@ import Stripe from "stripe";
 
 import type { EnvironmentVariables } from "@/config/env.validation.js";
 
+import type { SavedCardResponseDto } from "./dto/saved-card-response.dto.js";
 import { PaymentCustomerRepository } from "./payment-customer.repository.js";
+import { PaymentsMapper } from "./payments.mapper.js";
 import type {
   CreatedPaymentIntent,
   CreatePaymentIntentParams,
+  StripeCardPaymentMethod,
 } from "./payments.types.js";
 
 @Injectable()
@@ -82,6 +85,35 @@ export class PaymentsService {
     }
 
     return paymentIntent.client_secret;
+  }
+
+  async listSavedCards(userId: string): Promise<SavedCardResponseDto[]> {
+    const customer = await this.customers.findOneByUser(userId);
+    if (!customer) {
+      return [];
+    }
+
+    const paymentMethods = await this.stripe.customers.listPaymentMethods(
+      customer.stripeCustomerId,
+      { type: "card", limit: 100 },
+    );
+
+    const seenFingerprints = new Set<string>();
+    const uniqueCards = paymentMethods.data.filter(
+      (paymentMethod): paymentMethod is StripeCardPaymentMethod => {
+        const fingerprint = paymentMethod.card?.fingerprint;
+        if (!paymentMethod.card || !fingerprint) {
+          return Boolean(paymentMethod.card);
+        }
+        if (seenFingerprints.has(fingerprint)) {
+          return false;
+        }
+        seenFingerprints.add(fingerprint);
+        return true;
+      },
+    );
+
+    return PaymentsMapper.toSavedCardResponseArray(uniqueCards);
   }
 
   constructWebhookEvent(
