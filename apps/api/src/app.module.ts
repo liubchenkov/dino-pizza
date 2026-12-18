@@ -1,8 +1,13 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
+import { ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
 
-import { validateEnv } from "@/config/env.validation.js";
+import {
+  type EnvironmentVariables,
+  NodeEnv,
+  validateEnv,
+} from "@/config/env.validation.js";
 import { createLoggerParams } from "@/config/logger.config.js";
 import { DatabaseModule } from "@/database/database.module.js";
 import { AuthModule } from "@/modules/auth/auth.module.js";
@@ -22,6 +27,14 @@ import { AppService } from "./app.service.js";
     LoggerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: createLoggerParams,
+    }),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<EnvironmentVariables, true>) => ({
+        throttlers: [{ ttl: 60_000, limit: 30 }],
+        errorMessage: "Too many requests, try again later",
+        skipIf: () => config.get("NODE_ENV", { infer: true }) === NodeEnv.Test,
+      }),
     }),
     DatabaseModule,
     UsersModule,

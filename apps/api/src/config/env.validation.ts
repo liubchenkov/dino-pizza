@@ -74,6 +74,11 @@ export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   NOMINATIM_USER_AGENT: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  TRUST_PROXY_HOPS: number = 1;
 }
 
 export function validateEnv(

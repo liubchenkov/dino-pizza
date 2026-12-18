@@ -1,5 +1,6 @@
 import { type INestApplication, ValidationPipe } from "@nestjs/common";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
 
 // Everything main.ts sets up on the app instance, in one place: e2e tests
 // call it too, so they run against the same prefix, pipes and middleware
@@ -16,5 +17,6 @@ export function configureApp(app: INestApplication): void {
     }),
   );
 
+  app.use(helmet());
   app.use(cookieParser());
 }

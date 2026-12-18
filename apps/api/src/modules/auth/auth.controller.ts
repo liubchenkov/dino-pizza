@@ -9,7 +9,9 @@ import {
   Req,
   Res,
   UnauthorizedException,
+  UseGuards,
 } from "@nestjs/common";
+import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
 import type { Request, Response } from "express";
 
 import { CurrentSessionId } from "@/common/decorators/current-session-id.decorator.js";
@@ -32,12 +34,16 @@ export class AuthController {
 
   @Public()
   @Post("register")
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
   @Public()
   @Post("login")
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @HttpCode(200)
   async login(
     @Body() dto: LoginDto,
