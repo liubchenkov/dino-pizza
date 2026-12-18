@@ -6,14 +6,14 @@ import { BaseRepository } from "@/database/base.repository.js";
 import type { CartItem } from "./cart-item.entity.js";
 import { CART_ITEM_MAX_QUANTITY } from "./cart.constants.js";
 
-export type CartItemWithProduct = Loaded<CartItem, "productSize.product">;
+export type CartItemWithProduct = Loaded<CartItem, "variant.product">;
 
 export class CartItemRepository extends BaseRepository<CartItem> {
   findByUser(userId: string): Promise<CartItemWithProduct[]> {
     return this.find(
       { user: userId },
       {
-        populate: ["productSize.product"],
+        populate: ["variant.product"],
         orderBy: { createdAt: "asc", id: "asc" },
       },
     );
@@ -27,16 +27,16 @@ export class CartItemRepository extends BaseRepository<CartItem> {
     await this.nativeDelete({ user: userId });
   }
 
-  async addOrIncrement(userId: string, productSizeId: string): Promise<void> {
+  async addOrIncrement(userId: string, variantId: string): Promise<void> {
     await this.createQueryBuilder()
       .insert({
         id: uuidv7(),
         user: userId,
-        productSize: productSizeId,
+        variant: variantId,
         quantity: 1,
         createdAt: new Date(),
       })
-      .onConflict(["user", "productSize"])
+      .onConflict(["user", "variant"])
       .merge({
         quantity: raw(
           `least(cart_items.quantity + 1, ${CART_ITEM_MAX_QUANTITY})`,

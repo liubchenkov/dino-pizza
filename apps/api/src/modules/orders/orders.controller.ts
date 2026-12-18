@@ -15,6 +15,11 @@ export class OrdersController {
     return this.ordersService.placeOrder(userId, dto);
   }
 
+  @Get()
+  getOrders(@CurrentUserId() userId: string) {
+    return this.ordersService.getOrders(userId);
+  }
+
   @Get(":orderId")
   getOrder(@CurrentUserId() userId: string, @Param() params: OrderParamsDto) {
     return this.ordersService.getOrder(userId, params.orderId);

@@ -1,7 +1,7 @@
 import { MikroORM } from "@mikro-orm/postgresql";
 
 import { createOrmConfig } from "@/database/orm.config.js";
-import { ProductSize } from "@/modules/products/entities/product-size.entity.js";
+import { ProductVariant } from "@/modules/products/entities/product-variant.entity.js";
 import { Product } from "@/modules/products/entities/product.entity.js";
 import { User } from "@/modules/users/user.entity.js";
 
@@ -38,16 +38,17 @@ describe("CartMapper", () => {
       carbohydrates: "30 g",
       sodium: "500 mg",
     });
-    const productSize = em.create(ProductSize, {
+    const variant = em.create(ProductVariant, {
       product,
-      type: "small",
+      size: "small",
+      crust: "crust_thin",
       price: 1999,
       volume: 0,
     });
 
     return em.create(CartItem, {
       user,
-      productSize,
+      variant,
       quantity: 3,
     }) as CartItemWithProduct;
   }
@@ -66,10 +67,11 @@ describe("CartMapper", () => {
           items: [
             Object.assign(new CartItemResponseDto(), {
               id: item.id,
-              productId: item.productSize.getEntity().product.id,
+              productId: item.variant.getEntity().product.id,
               name: "Margherita",
               img: "https://cdn.example.com/margherita.png",
               size: "small",
+              crust: "crust_thin",
               unitPrice: 1999,
               quantity: 3,
               linePrice: 5997,

@@ -67,15 +67,15 @@ export class Product {
   isHit: boolean = false;
 
   /**
-   * The lowest size price, in minor units; `null` when the product has no
-   * sizes. Not a column: a subquery computed on every SELECT, so it never
+   * The lowest variant price, in minor units; `null` when the product has no
+   * variants. Not a column: a subquery computed on every SELECT, so it never
    * goes stale and needs no migration. A SQL formula instead of a
-   * `@OneToMany` collection: that would import `ProductSize` here and make
-   * an import cycle with `product-size.entity.ts`.
+   * `@OneToMany` collection: that would import `ProductVariant` here and make
+   * an import cycle with `product-variant.entity.ts`.
    */
   @Formula(
     (columns) =>
-      `(select min(ps.price) from product_sizes ps where ps.product_id = ${columns.id})`,
+      `(select min(pv.price) from product_variants pv where pv.product_id = ${columns.id})`,
     { type: "integer", nullable: true },
   )
   priceFrom: number | null = null;

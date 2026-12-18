@@ -3,5 +3,5 @@ import { IsUUID } from "class-validator";
 
 export class AddCartItemDto implements AddCartItemRequest {
   @IsUUID()
-  productId!: string;
+  variantId!: string;
 }

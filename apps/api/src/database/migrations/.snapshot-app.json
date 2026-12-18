@@ -294,23 +294,6 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
-        "product_size_id": {
-          "name": "product_size_id",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
         "quantity": {
           "name": "quantity",
           "type": "int",
@@ -344,6 +327,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "uuid"
+        },
+        "variant_id": {
+          "name": "variant_id",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
         }
       },
       "indexes": [
@@ -360,11 +360,11 @@
         {
           "columnNames": [
             "user_id",
-            "product_size_id"
+            "variant_id"
           ],
           "composite": true,
           "constraint": true,
-          "keyName": "cart_items_user_id_product_size_id_unique",
+          "keyName": "cart_items_user_id_variant_id_unique",
           "primary": false,
           "unique": true
         }
@@ -378,18 +378,6 @@
       ],
       "triggers": [],
       "foreignKeys": {
-        "cart_items_product_size_id_foreign": {
-          "columnNames": [
-            "product_size_id"
-          ],
-          "constraintName": "cart_items_product_size_id_foreign",
-          "localTableName": "public.cart_items",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.product_sizes",
-          "deleteRule": "cascade"
-        },
         "cart_items_user_id_foreign": {
           "columnNames": [
             "user_id"
@@ -401,6 +389,18 @@
           ],
           "referencedTableName": "public.users",
           "deleteRule": "cascade"
+        },
+        "cart_items_variant_id_foreign": {
+          "columnNames": [
+            "variant_id"
+          ],
+          "constraintName": "cart_items_variant_id_foreign",
+          "localTableName": "public.cart_items",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.product_variants",
+          "deleteRule": "cascade"
         }
       },
       "comment": null
@@ -409,6 +409,23 @@
       "name": "order_items",
       "schema": "public",
       "columns": {
+        "crust": {
+          "name": "crust",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "id": {
           "name": "id",
           "type": "uuid",
@@ -450,23 +467,6 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "product_size_id": {
-          "name": "product_size_id",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
           "unique": false,
           "length": null,
           "precision": null,
@@ -527,6 +527,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "integer"
+        },
+        "variant_id": {
+          "name": "variant_id",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
         }
       },
       "indexes": [
@@ -572,16 +589,16 @@
           "referencedTableName": "public.orders",
           "deleteRule": "cascade"
         },
-        "order_items_product_size_id_foreign": {
+        "order_items_variant_id_foreign": {
           "columnNames": [
-            "product_size_id"
+            "variant_id"
           ],
-          "constraintName": "order_items_product_size_id_foreign",
+          "constraintName": "order_items_variant_id_foreign",
           "localTableName": "public.order_items",
           "referencedColumnNames": [
             "id"
           ],
-          "referencedTableName": "public.product_sizes",
+          "referencedTableName": "public.product_variants",
           "deleteRule": "set null"
         }
       },
@@ -1152,67 +1169,16 @@
       "comment": null
     },
     {
-      "name": "product_options",
+      "name": "product_variants",
       "schema": "public",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": true,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "price": {
-          "name": "price",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "product_id": {
-          "name": "product_id",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "type": {
-          "name": "type",
+        "crust": {
+          "name": "crust",
           "type": "varchar(255)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "unique": false,
           "length": 255,
           "precision": null,
@@ -1222,52 +1188,7 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
-        }
-      },
-      "indexes": [
-        {
-          "columnNames": [
-            "id"
-          ],
-          "composite": false,
-          "constraint": true,
-          "keyName": "product_options_pkey",
-          "primary": true,
-          "unique": true
         },
-        {
-          "columnNames": [
-            "product_id"
-          ],
-          "composite": false,
-          "constraint": false,
-          "keyName": "product_options_product_id_index",
-          "primary": false,
-          "unique": false
-        }
-      ],
-      "checks": [],
-      "triggers": [],
-      "foreignKeys": {
-        "product_options_product_id_foreign": {
-          "columnNames": [
-            "product_id"
-          ],
-          "constraintName": "product_options_product_id_foreign",
-          "localTableName": "public.product_options",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.products",
-          "deleteRule": "cascade"
-        }
-      },
-      "comment": null
-    },
-    {
-      "name": "product_sizes",
-      "schema": "public",
-      "columns": {
         "id": {
           "name": "id",
           "type": "uuid",
@@ -1319,8 +1240,8 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
-        "type": {
-          "name": "type",
+        "size": {
+          "name": "size",
           "type": "varchar(255)",
           "unsigned": false,
           "autoincrement": false,
@@ -1361,7 +1282,7 @@
           ],
           "composite": false,
           "constraint": true,
-          "keyName": "product_sizes_pkey",
+          "keyName": "product_variants_pkey",
           "primary": true,
           "unique": true
         },
@@ -1371,20 +1292,29 @@
           ],
           "composite": false,
           "constraint": false,
-          "keyName": "product_sizes_product_id_index",
+          "keyName": "product_variants_product_id_index",
           "primary": false,
           "unique": false
+        },
+        {
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "keyName": "product_variants_product_id_size_crust_unique",
+          "primary": false,
+          "unique": true,
+          "expression": "create unique index product_variants_product_id_size_crust_unique on product_variants (product_id, size, crust) nulls not distinct"
         }
       ],
       "checks": [],
       "triggers": [],
       "foreignKeys": {
-        "product_sizes_product_id_foreign": {
+        "product_variants_product_id_foreign": {
           "columnNames": [
             "product_id"
           ],
-          "constraintName": "product_sizes_product_id_foreign",
-          "localTableName": "public.product_sizes",
+          "constraintName": "product_variants_product_id_foreign",
+          "localTableName": "public.product_variants",
           "referencedColumnNames": [
             "id"
           ],

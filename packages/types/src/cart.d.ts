@@ -1,5 +1,5 @@
 export interface AddCartItemRequest {
-  productId: string;
+  variantId: string;
 }
 
 export interface UpdateCartItemRequest {
@@ -12,6 +12,7 @@ export interface CartItemResponse {
   name: string;
   img: string;
   size: string;
+  crust: string | null;
   unitPrice: number;
   quantity: number;
   linePrice: number;

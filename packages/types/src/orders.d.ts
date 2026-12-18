@@ -41,6 +41,7 @@ export interface OrderItemResponse {
   name: string;
   img: string | null;
   size: string;
+  crust: string | null;
   unitPrice: number;
   quantity: number;
 }

@@ -9,13 +9,13 @@ import {
 } from "@mikro-orm/decorators/legacy";
 import { v7 as uuidv7 } from "uuid";
 
-import { ProductSize } from "@/modules/products/entities/product-size.entity.js";
+import { ProductVariant } from "@/modules/products/entities/product-variant.entity.js";
 import { User } from "@/modules/users/user.entity.js";
 
 import { CartItemRepository } from "./cart-item.repository.js";
 import { CART_ITEM_MAX_QUANTITY } from "./cart.constants.js";
 
-@Unique({ properties: ["user", "productSize"] })
+@Unique({ properties: ["user", "variant"] })
 @Check({ expression: `quantity between 1 and ${CART_ITEM_MAX_QUANTITY}` })
 @Entity({ tableName: "cart_items", repository: () => CartItemRepository })
 export class CartItem {
@@ -28,8 +28,8 @@ export class CartItem {
   @ManyToOne(() => User, { ref: true, deleteRule: "cascade" })
   user: Ref<User>;
 
-  @ManyToOne(() => ProductSize, { ref: true, deleteRule: "cascade" })
-  productSize: Ref<ProductSize>;
+  @ManyToOne(() => ProductVariant, { ref: true, deleteRule: "cascade" })
+  variant: Ref<ProductVariant>;
 
   @Property({ type: "integer" })
   quantity: number = 1;

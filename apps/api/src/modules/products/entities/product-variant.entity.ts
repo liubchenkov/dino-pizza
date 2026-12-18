@@ -4,14 +4,20 @@ import {
   ManyToOne,
   PrimaryKey,
   Property,
+  Unique,
 } from "@mikro-orm/decorators/legacy";
 import { v7 as uuidv7 } from "uuid";
 
 import { Product } from "./product.entity.js";
 
-@Entity({ tableName: "product_sizes" })
-export class ProductSize {
-  [OptionalProps]?: "id";
+@Unique({
+  name: "product_variants_product_id_size_crust_unique",
+  expression:
+    "create unique index product_variants_product_id_size_crust_unique on product_variants (product_id, size, crust) nulls not distinct",
+})
+@Entity({ tableName: "product_variants" })
+export class ProductVariant {
+  [OptionalProps]?: "id" | "crust";
 
   @PrimaryKey({ type: "uuid" })
   id: string = uuidv7();
@@ -19,15 +25,15 @@ export class ProductSize {
   @ManyToOne(() => Product, { ref: true, index: true, deleteRule: "cascade" })
   product: Ref<Product>;
 
-  /** e.g. "small". */
   @Property({ type: "string" })
-  type: string;
+  size: string;
 
-  /** In rubles. */
+  @Property({ type: "string", nullable: true })
+  crust: string | null = null;
+
   @Property({ type: "integer" })
   price: number;
 
-  /** e.g. 0.4 (liters for drinks). */
   @Property({ type: "double" })
   volume: number;
 }

@@ -1,7 +1,7 @@
 import { MikroORM } from "@mikro-orm/postgresql";
 
 import { createOrmConfig } from "@/database/orm.config.js";
-import { ProductSize } from "@/modules/products/entities/product-size.entity.js";
+import { ProductVariant } from "@/modules/products/entities/product-variant.entity.js";
 import { Product } from "@/modules/products/entities/product.entity.js";
 import { User } from "@/modules/users/user.entity.js";
 
@@ -28,8 +28,8 @@ describe("OrderMapper", () => {
   });
 
   function makeOrder(
-    { withProductSize }: { withProductSize: boolean } = {
-      withProductSize: true,
+    { withVariant }: { withVariant: boolean } = {
+      withVariant: true,
     },
   ): OrderWithItems {
     const em = orm.em.fork();
@@ -45,9 +45,10 @@ describe("OrderMapper", () => {
       carbohydrates: "",
       sodium: "",
     });
-    const productSize = em.create(ProductSize, {
+    const variant = em.create(ProductVariant, {
       product,
-      type: "small",
+      size: "small",
+      crust: "crust_thin",
       price: 1999,
       volume: 0,
     });
@@ -69,9 +70,10 @@ describe("OrderMapper", () => {
       createdAt: new Date("2026-11-28T12:00:00.000Z"),
       items: [
         {
-          productSize: withProductSize ? productSize : null,
+          variant: withVariant ? variant : null,
           name: "Margherita",
           size: "small",
+          crust: "crust_thin",
           unitPrice: 1999,
           quantity: 3,
         },
@@ -104,6 +106,7 @@ describe("OrderMapper", () => {
               name: "Margherita",
               img: "https://cdn.example.com/margherita.png",
               size: "small",
+              crust: "crust_thin",
               unitPrice: 1999,
               quantity: 3,
             }),
@@ -112,18 +115,35 @@ describe("OrderMapper", () => {
       );
     });
 
-    it("returns a null image for an item whose product size was deleted", () => {
-      const order = makeOrder({ withProductSize: false });
+    it("returns a null image for an item whose variant was deleted", () => {
+      const order = makeOrder({ withVariant: false });
 
       expect(OrderMapper.toResponse(order).items).toStrictEqual([
         Object.assign(new OrderItemResponseDto(), {
           name: "Margherita",
           img: null,
           size: "small",
+          crust: "crust_thin",
           unitPrice: 1999,
           quantity: 3,
         }),
       ]);
+    });
+  });
+
+  describe("toResponseArray", () => {
+    it("maps every order with its items", () => {
+      const first = makeOrder();
+      const second = makeOrder({ withVariant: false });
+
+      expect(OrderMapper.toResponseArray([first, second])).toStrictEqual([
+        OrderMapper.toResponse(first),
+        OrderMapper.toResponse(second),
+      ]);
+    });
+
+    it("returns an empty array for no orders", () => {
+      expect(OrderMapper.toResponseArray([])).toStrictEqual([]);
     });
   });
 

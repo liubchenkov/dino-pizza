@@ -35,10 +35,8 @@ export class CartService {
   }
 
   async addItem(userId: string, dto: AddCartItemDto): Promise<CartResponseDto> {
-    const productSizeId = await this.productsService.getDefaultSizeId(
-      dto.productId,
-    );
-    await this.cartItems.addOrIncrement(userId, productSizeId);
+    await this.productsService.assertVariantExists(dto.variantId);
+    await this.cartItems.addOrIncrement(userId, dto.variantId);
 
     return this.getCart(userId);
   }
@@ -77,7 +75,7 @@ function getTotals(items: CartItemWithProduct[]): CartTotals {
     (totals, item) => ({
       totalQuantity: totals.totalQuantity + item.quantity,
       totalPrice:
-        totals.totalPrice + item.productSize.getEntity().price * item.quantity,
+        totals.totalPrice + item.variant.getEntity().price * item.quantity,
     }),
     { totalQuantity: 0, totalPrice: 0 },
   );

@@ -25,6 +25,7 @@ describe("OrdersService", () => {
   const flush = vi.fn();
   const findOneWithItemsByIdAndUser = vi.fn();
   const findOneByIdAndUser = vi.fn();
+  const findAllWithItemsByUser = vi.fn();
   const markPaid = vi.fn();
   const markFailed = vi.fn();
   const getItemsWithProducts = vi.fn();
@@ -40,6 +41,7 @@ describe("OrdersService", () => {
       flush,
       findOneWithItemsByIdAndUser,
       findOneByIdAndUser,
+      findAllWithItemsByUser,
       markPaid,
       markFailed,
     } as unknown as OrderRepository,
@@ -52,6 +54,7 @@ describe("OrdersService", () => {
     { transactional } as unknown as EntityManager,
   );
   const toResponse = vi.spyOn(OrderMapper, "toResponse");
+  const toResponseArray = vi.spyOn(OrderMapper, "toResponseArray");
   const toPlaceOrderResponse = vi.spyOn(OrderMapper, "toPlaceOrderResponse");
   const toPaymentResponse = vi.spyOn(OrderMapper, "toPaymentResponse");
   const orderResponse = { id: "order-1" } as OrderResponseDto;
@@ -78,19 +81,21 @@ describe("OrdersService", () => {
 
   const makeCartItem = (
     name: string,
-    type: string,
+    size: string,
+    crust: string | null,
     price: number,
     quantity: number,
   ) => {
-    const productSize = {
+    const variant = {
       getEntity: () => ({
-        type,
+        size,
+        crust,
         price,
         product: { getEntity: () => ({ name }) },
       }),
     };
 
-    return { quantity, productSize };
+    return { quantity, variant };
   };
 
   const dto: PlaceOrderDto = {
@@ -101,8 +106,14 @@ describe("OrdersService", () => {
 
   describe("placeOrder", () => {
     it("snapshots the cart into an order and saves it once", async () => {
-      const margherita = makeCartItem("Margherita", "small", 1999, 2);
-      const pepperoni = makeCartItem("Pepperoni", "large", 4199, 1);
+      const margherita = makeCartItem(
+        "Margherita",
+        "small",
+        "crust_thin",
+        1999,
+        2,
+      );
+      const pepperoni = makeCartItem("Pepperoni", "large", null, 4199, 1);
       getItemsWithProducts.mockResolvedValue([margherita, pepperoni]);
 
       await expect(service.placeOrder("user-1", dto)).resolves.toBe(
@@ -126,16 +137,18 @@ describe("OrdersService", () => {
         totalPrice: 1999 * 2 + 4199,
         items: [
           {
-            productSize: margherita.productSize,
+            variant: margherita.variant,
             name: "Margherita",
             size: "small",
+            crust: "crust_thin",
             unitPrice: 1999,
             quantity: 2,
           },
           {
-            productSize: pepperoni.productSize,
+            variant: pepperoni.variant,
             name: "Pepperoni",
             size: "large",
+            crust: null,
             unitPrice: 4199,
             quantity: 1,
           },
@@ -151,7 +164,7 @@ describe("OrdersService", () => {
 
     it("keeps the optional address fields when they are given", async () => {
       getItemsWithProducts.mockResolvedValue([
-        makeCartItem("Margherita", "small", 1999, 1),
+        makeCartItem("Margherita", "small", null, 1999, 1),
       ]);
 
       await service.placeOrder("user-1", {
@@ -199,7 +212,7 @@ describe("OrdersService", () => {
 
     it("throws 400 for a total below the minimum and saves nothing", async () => {
       getItemsWithProducts.mockResolvedValue([
-        makeCartItem("Sauce", "small", 199, 1),
+        makeCartItem("Sauce", "small", null, 199, 1),
       ]);
 
       await expect(service.placeOrder("user-1", dto)).rejects.toThrow(
@@ -212,7 +225,7 @@ describe("OrdersService", () => {
 
     it("creates a payment intent for the order total and stores its id on the order", async () => {
       getItemsWithProducts.mockResolvedValue([
-        makeCartItem("Margherita", "small", 1999, 2),
+        makeCartItem("Margherita", "small", null, 1999, 2),
       ]);
       let flushedIntentId: string | null = null;
       flush.mockImplementation(() => {
@@ -237,7 +250,7 @@ describe("OrdersService", () => {
 
     it("saves nothing when Stripe fails to create the payment intent", async () => {
       getItemsWithProducts.mockResolvedValue([
-        makeCartItem("Margherita", "small", 1999, 1),
+        makeCartItem("Margherita", "small", null, 1999, 1),
       ]);
       createPaymentIntent.mockRejectedValue(new Error("Stripe is down"));
 
@@ -251,12 +264,27 @@ describe("OrdersService", () => {
 
     it("accepts a total exactly at the minimum", async () => {
       getItemsWithProducts.mockResolvedValue([
-        makeCartItem("Sauce", "small", 100, 2),
+        makeCartItem("Sauce", "small", null, 100, 2),
       ]);
 
       await service.placeOrder("user-1", dto);
 
       expect(flush).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("getOrders", () => {
+    it("maps all orders of the user", async () => {
+      const found = [{ id: "order-1" }] as OrderWithItems[];
+      findAllWithItemsByUser.mockResolvedValue(found);
+      toResponseArray.mockReturnValue([orderResponse]);
+
+      await expect(service.getOrders("user-1")).resolves.toStrictEqual([
+        orderResponse,
+      ]);
+
+      expect(findAllWithItemsByUser).toHaveBeenCalledWith("user-1");
+      expect(toResponseArray).toHaveBeenCalledWith(found);
     });
   });
 

@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 
+import type { ProductDetailsResponseDto } from "./dto/product-details-response.dto.js";
 import type { ProductResponseDto } from "./dto/product-response.dto.js";
 import { ProductMapper } from "./product.mapper.js";
 import { ProductRepository } from "./product.repository.js";
@@ -14,12 +15,19 @@ export class ProductsService {
     return ProductMapper.toResponseArray(products);
   }
 
-  async getDefaultSizeId(productId: string): Promise<string> {
-    const sizeId = await this.products.findCheapestSizeId(productId);
-    if (!sizeId) {
+  async findOne(id: string): Promise<ProductDetailsResponseDto> {
+    const product = await this.products.findOneById(id);
+    if (!product || product.priceFrom === null) {
       throw new NotFoundException("Product not found");
     }
+    const variants = await this.products.findVariantsByProductId(id);
 
-    return sizeId;
+    return ProductMapper.toDetailsResponse(product, variants);
+  }
+
+  async assertVariantExists(variantId: string): Promise<void> {
+    if (!(await this.products.existsVariantById(variantId))) {
+      throw new NotFoundException("Product variant not found");
+    }
   }
 }

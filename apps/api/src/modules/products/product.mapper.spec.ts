@@ -2,7 +2,9 @@ import { MikroORM } from "@mikro-orm/postgresql";
 
 import { createOrmConfig } from "@/database/orm.config.js";
 
+import { ProductDetailsResponseDto } from "./dto/product-details-response.dto.js";
 import { ProductResponseDto } from "./dto/product-response.dto.js";
+import { ProductVariantResponseDto } from "./dto/product-variant-response.dto.js";
 import { Product } from "./entities/product.entity.js";
 import { ProductMapper } from "./product.mapper.js";
 
@@ -94,6 +96,61 @@ describe("ProductMapper", () => {
 
     it("returns an empty array for an empty list", () => {
       expect(ProductMapper.toResponseArray([])).toEqual([]);
+    });
+  });
+
+  describe("toDetailsResponse", () => {
+    it("returns the menu fields with the variants", () => {
+      const product = orm.em.fork().create(Product, {
+        category: "pizza",
+        name: "Margherita",
+        description: "Tomato sauce, mozzarella",
+        img: "https://cdn.example.com/margherita.png",
+        calories: 250,
+        protein: "10 g",
+        totalFat: "9 g",
+        carbohydrates: "30 g",
+        sodium: "500 mg",
+        priceFrom: 1999,
+      });
+      const result = ProductMapper.toDetailsResponse(product, [
+        {
+          id: "variant-1",
+          size: "small",
+          crust: "crust_traditional",
+          price: 1999,
+        },
+        { id: "variant-2", size: "large", crust: "crust_thin", price: 4199 },
+      ]);
+
+      expect(result).toStrictEqual(
+        Object.assign(new ProductDetailsResponseDto(), {
+          id: product.id,
+          category: "pizza",
+          name: "Margherita",
+          description: "Tomato sauce, mozzarella",
+          img: "https://cdn.example.com/margherita.png",
+          priceFrom: 1999,
+          isVegetarian: false,
+          isGlutenFree: false,
+          isNovelty: false,
+          isHit: false,
+          variants: [
+            Object.assign(new ProductVariantResponseDto(), {
+              id: "variant-1",
+              size: "small",
+              crust: "crust_traditional",
+              price: 1999,
+            }),
+            Object.assign(new ProductVariantResponseDto(), {
+              id: "variant-2",
+              size: "large",
+              crust: "crust_thin",
+              price: 4199,
+            }),
+          ],
+        }),
+      );
     });
   });
 });

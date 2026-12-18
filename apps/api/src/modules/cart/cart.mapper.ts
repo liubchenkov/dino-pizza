@@ -13,7 +13,7 @@ export class CartMapper {
     return plainToInstance(
       CartResponseDto,
       {
-        items: serialize(items, { populate: ["productSize.product"] }),
+        items: serialize(items, { populate: ["variant.product"] }),
         ...totals,
       },
       { excludeExtraneousValues: true },

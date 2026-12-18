@@ -30,6 +30,11 @@ export function zlotyToGrosze(zloty: number): number {
 export type PizzaSizeCode = "small" | "medium" | "large" | "xlarge";
 export type PizzaCrustCode = "crust_traditional" | "crust_thin";
 
+export const PIZZA_SIZES_BY_CRUST: Record<PizzaCrustCode, PizzaSizeCode[]> = {
+  crust_traditional: ["small", "medium", "large", "xlarge"],
+  crust_thin: ["medium", "large", "xlarge"],
+};
+
 /** Diameter of each size code, for reference: the schema has no column for it. */
 export const PIZZA_DIAMETER_CM: Record<PizzaSizeCode, number> = {
   small: 20,

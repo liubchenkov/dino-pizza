@@ -18,7 +18,7 @@ describe("CartService", () => {
   const deleteByUser = vi.fn();
   const flush = vi.fn();
   const remove = vi.fn();
-  const getDefaultSizeId = vi.fn();
+  const assertVariantExists = vi.fn();
   const service = new CartService(
     {
       findByUser,
@@ -28,7 +28,7 @@ describe("CartService", () => {
       flush,
       remove,
     } as unknown as CartItemRepository,
-    { getDefaultSizeId } as unknown as ProductsService,
+    { assertVariantExists } as unknown as ProductsService,
   );
   const toResponse = vi.spyOn(CartMapper, "toResponse");
   const response = { items: [] } as unknown as CartResponseDto;
@@ -42,7 +42,7 @@ describe("CartService", () => {
   const makeItem = (price: number, quantity: number) =>
     ({
       quantity,
-      productSize: { getEntity: () => ({ price }) },
+      variant: { getEntity: () => ({ price }) },
     }) as unknown as CartItemWithProduct;
 
   describe("getCart", () => {
@@ -84,23 +84,23 @@ describe("CartService", () => {
   });
 
   describe("addItem", () => {
-    it("adds the product's default size and returns the cart", async () => {
-      getDefaultSizeId.mockResolvedValue("size-1");
+    it("adds the chosen variant and returns the cart", async () => {
+      assertVariantExists.mockResolvedValue(undefined);
       findByUser.mockResolvedValue([]);
 
       await expect(
-        service.addItem("user-1", { productId: "product-1" }),
+        service.addItem("user-1", { variantId: "variant-1" }),
       ).resolves.toBe(response);
 
-      expect(getDefaultSizeId).toHaveBeenCalledWith("product-1");
-      expect(addOrIncrement).toHaveBeenCalledWith("user-1", "size-1");
+      expect(assertVariantExists).toHaveBeenCalledWith("variant-1");
+      expect(addOrIncrement).toHaveBeenCalledWith("user-1", "variant-1");
     });
 
-    it("adds nothing when the product has no size", async () => {
-      getDefaultSizeId.mockRejectedValue(new NotFoundException());
+    it("adds nothing when the variant is unknown", async () => {
+      assertVariantExists.mockRejectedValue(new NotFoundException());
 
       await expect(
-        service.addItem("user-1", { productId: "product-1" }),
+        service.addItem("user-1", { variantId: "variant-1" }),
       ).rejects.toThrow(NotFoundException);
 
       expect(addOrIncrement).not.toHaveBeenCalled();

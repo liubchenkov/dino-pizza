@@ -3,8 +3,9 @@ import { Expose, Transform } from "class-transformer";
 
 type SerializedCartItem = {
   quantity: number;
-  productSize: {
-    type: string;
+  variant: {
+    size: string;
+    crust: string | null;
     price: number;
     product: { id: string; name: string; img: string };
   };
@@ -18,29 +19,33 @@ export class CartItemResponseDto implements CartItemResponse {
   id!: string;
 
   @Expose()
-  @fromItem((item) => item.productSize.product.id)
+  @fromItem((item) => item.variant.product.id)
   productId!: string;
 
   @Expose()
-  @fromItem((item) => item.productSize.product.name)
+  @fromItem((item) => item.variant.product.name)
   name!: string;
 
   @Expose()
-  @fromItem((item) => item.productSize.product.img)
+  @fromItem((item) => item.variant.product.img)
   img!: string;
 
   @Expose()
-  @fromItem((item) => item.productSize.type)
+  @fromItem((item) => item.variant.size)
   size!: string;
 
   @Expose()
-  @fromItem((item) => item.productSize.price)
+  @fromItem((item) => item.variant.crust)
+  crust!: string | null;
+
+  @Expose()
+  @fromItem((item) => item.variant.price)
   unitPrice!: number;
 
   @Expose()
   quantity!: number;
 
   @Expose()
-  @fromItem((item) => item.productSize.price * item.quantity)
+  @fromItem((item) => item.variant.price * item.quantity)
   linePrice!: number;
 }

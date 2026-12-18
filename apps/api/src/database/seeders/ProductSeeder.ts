@@ -2,13 +2,12 @@ import type { EntityManager } from "@mikro-orm/core";
 import { Seeder } from "@mikro-orm/seeder";
 
 import { ProductIngredient } from "@/modules/products/entities/product-ingredient.entity.js";
-import { ProductOption } from "@/modules/products/entities/product-option.entity.js";
-import { ProductSize } from "@/modules/products/entities/product-size.entity.js";
+import { ProductVariant } from "@/modules/products/entities/product-variant.entity.js";
 import { Product } from "@/modules/products/entities/product.entity.js";
 
 import {
+  PIZZA_SIZES_BY_CRUST,
   PIZZAS,
-  type PizzaSizeCode,
   pizzaImageUrl,
   TOPPINGS,
   toppingImageUrl,
@@ -32,9 +31,6 @@ const NUTRITION_UNKNOWN = {
 /** `volume` is liters for drinks; a pizza has none. */
 const PIZZA_VOLUME = 0;
 
-/** Crust choice does not change the price on the site. */
-const CRUST_PRICE = 0;
-
 export class ProductSeeder extends Seeder {
   async run(em: EntityManager): Promise<void> {
     for (const pizza of PIZZAS) {
@@ -56,23 +52,16 @@ export class ProductSeeder extends Seeder {
         ...NUTRITION_UNKNOWN,
       });
 
-      for (const [sizeCode, priceZloty] of Object.entries(
-        pizza.priceZlotyBySize,
-      ) as [PizzaSizeCode, number][]) {
-        em.create(ProductSize, {
-          product,
-          type: sizeCode,
-          price: zlotyToGrosze(priceZloty),
-          volume: PIZZA_VOLUME,
-        });
-      }
-
       for (const crustCode of pizza.crusts) {
-        em.create(ProductOption, {
-          product,
-          type: crustCode,
-          price: CRUST_PRICE,
-        });
+        for (const sizeCode of PIZZA_SIZES_BY_CRUST[crustCode]) {
+          em.create(ProductVariant, {
+            product,
+            size: sizeCode,
+            crust: crustCode,
+            price: zlotyToGrosze(pizza.priceZlotyBySize[sizeCode]),
+            volume: PIZZA_VOLUME,
+          });
+        }
       }
 
       for (const toppingCode of pizza.toppings) {

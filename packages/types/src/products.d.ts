@@ -11,3 +11,15 @@ export interface ProductResponse {
   isNovelty: boolean;
   isHit: boolean;
 }
+
+export interface ProductVariantResponse {
+  id: string;
+  size: string;
+  crust: string | null;
+  price: number;
+}
+
+/** GET /api/products/:id: a menu item with its size and crust variants. */
+export interface ProductDetailsResponse extends ProductResponse {
+  variants: ProductVariantResponse[];
+}

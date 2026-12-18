@@ -4,7 +4,7 @@ import { BaseRepository } from "@/database/base.repository.js";
 
 import type { Order } from "./entities/order.entity.js";
 
-export type OrderWithItems = Loaded<Order, "items.productSize.product">;
+export type OrderWithItems = Loaded<Order, "items.variant.product">;
 
 export class OrderRepository extends BaseRepository<Order> {
   findOneByIdAndUser(id: string, userId: string): Promise<Order | null> {
@@ -18,8 +18,18 @@ export class OrderRepository extends BaseRepository<Order> {
     return this.findOne(
       { id, user: userId },
       {
-        populate: ["items.productSize.product"],
+        populate: ["items.variant.product"],
         orderBy: { items: { id: "asc" } },
+      },
+    );
+  }
+
+  findAllWithItemsByUser(userId: string): Promise<OrderWithItems[]> {
+    return this.find(
+      { user: userId },
+      {
+        populate: ["items.variant.product"],
+        orderBy: { createdAt: "desc", items: { id: "asc" } },
       },
     );
   }

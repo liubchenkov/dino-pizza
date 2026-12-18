@@ -8,7 +8,7 @@ import type { App } from "supertest/types.js";
 import { AppModule } from "@/app.module.js";
 import { configureApp } from "@/app.setup.js";
 import { Order } from "@/modules/orders/entities/order.entity.js";
-import { ProductSize } from "@/modules/products/entities/product-size.entity.js";
+import { ProductVariant } from "@/modules/products/entities/product-variant.entity.js";
 import { Product } from "@/modules/products/entities/product.entity.js";
 
 const sessionCookieOf = (res: request.Response): string => {
@@ -81,7 +81,7 @@ describe("Orders (e2e)", () => {
   const seedProduct = async (
     name: string,
     price: number,
-  ): Promise<{ productId: string; sizeId: string }> => {
+  ): Promise<{ variantId: string }> => {
     const em = orm.em.fork();
     const product = em.create(Product, {
       category: "pizza",
@@ -94,22 +94,23 @@ describe("Orders (e2e)", () => {
       carbohydrates: "",
       sodium: "",
     });
-    const size = em.create(ProductSize, {
+    const variant = em.create(ProductVariant, {
       product,
-      type: "small",
+      size: "small",
+      crust: "crust_thin",
       price,
       volume: 0,
     });
     await em.flush();
 
-    return { productId: product.id, sizeId: size.id };
+    return { variantId: variant.id };
   };
 
-  const addToCart = (cookie: string, productId: string) =>
+  const addToCart = (cookie: string, variantId: string) =>
     http()
       .post("/api/cart/items")
       .set("Cookie", cookie)
-      .send({ productId })
+      .send({ variantId })
       .expect(201);
 
   const placeOrder = (cookie: string, body: object = validBody) =>
@@ -126,6 +127,7 @@ describe("Orders (e2e)", () => {
   describe("auth", () => {
     it("rejects a guest on every order route", async () => {
       await http().post("/api/orders").send(validBody).expect(401);
+      await http().get("/api/orders").expect(401);
       await http().get(`/api/orders/${unknownId}`).expect(401);
       await http().get(`/api/orders/${unknownId}/payment`).expect(401);
     });
@@ -134,9 +136,9 @@ describe("Orders (e2e)", () => {
   describe("POST /api/orders", () => {
     it("places an order from the cart and returns it by id", async () => {
       const cookie = await loggedIn();
-      const { productId } = await seedProduct("Margherita", 1999);
-      await addToCart(cookie, productId);
-      await addToCart(cookie, productId);
+      const { variantId } = await seedProduct("Margherita", 1999);
+      await addToCart(cookie, variantId);
+      await addToCart(cookie, variantId);
 
       const placed = await placeOrder(cookie, {
         phone: "+48500100200",
@@ -180,6 +182,7 @@ describe("Orders (e2e)", () => {
             name: "Margherita",
             img: "https://cdn.example.com/Margherita.png",
             size: "small",
+            crust: "crust_thin",
             unitPrice: 1999,
             quantity: 2,
           },
@@ -187,13 +190,13 @@ describe("Orders (e2e)", () => {
       });
     });
 
-    it("keeps the item but drops its image when the product size is deleted", async () => {
+    it("keeps the item but drops its image when the variant is deleted", async () => {
       const cookie = await loggedIn();
-      const { productId, sizeId } = await seedProduct("Margherita", 1999);
-      await addToCart(cookie, productId);
+      const { variantId } = await seedProduct("Margherita", 1999);
+      await addToCart(cookie, variantId);
       const placed = await placeOrder(cookie).expect(201);
 
-      await orm.em.fork().nativeDelete(ProductSize, { id: sizeId });
+      await orm.em.fork().nativeDelete(ProductVariant, { id: variantId });
 
       const res = await http()
         .get(`/api/orders/${placed.body.orderId}`)
@@ -204,6 +207,7 @@ describe("Orders (e2e)", () => {
           name: "Margherita",
           img: null,
           size: "small",
+          crust: "crust_thin",
           unitPrice: 1999,
           quantity: 1,
         },
@@ -212,13 +216,13 @@ describe("Orders (e2e)", () => {
 
     it("keeps the snapshot when the product price changes later", async () => {
       const cookie = await loggedIn();
-      const { productId, sizeId } = await seedProduct("Margherita", 1999);
-      await addToCart(cookie, productId);
+      const { variantId } = await seedProduct("Margherita", 1999);
+      await addToCart(cookie, variantId);
       const placed = await placeOrder(cookie).expect(201);
 
       await orm.em
         .fork()
-        .nativeUpdate(ProductSize, { id: sizeId }, { price: 9999 });
+        .nativeUpdate(ProductVariant, { id: variantId }, { price: 9999 });
 
       const res = await http()
         .get(`/api/orders/${placed.body.orderId}`)
@@ -234,7 +238,7 @@ describe("Orders (e2e)", () => {
       const cookie = await loggedIn();
       await addToCart(
         cookie,
-        (await seedProduct("Margherita", 1999)).productId,
+        (await seedProduct("Margherita", 1999)).variantId,
       );
       const placed = await placeOrder(cookie).expect(201);
 
@@ -258,7 +262,7 @@ describe("Orders (e2e)", () => {
       const cookie = await loggedIn();
       await addToCart(
         cookie,
-        (await seedProduct("Margherita", 1999)).productId,
+        (await seedProduct("Margherita", 1999)).variantId,
       );
 
       await placeOrder(cookie).expect(201);
@@ -275,7 +279,7 @@ describe("Orders (e2e)", () => {
 
     it("returns 400 for a total below 2.00 zł", async () => {
       const cookie = await loggedIn();
-      await addToCart(cookie, (await seedProduct("Sauce", 199)).productId);
+      await addToCart(cookie, (await seedProduct("Sauce", 199)).variantId);
 
       await placeOrder(cookie).expect(400);
     });
@@ -284,7 +288,7 @@ describe("Orders (e2e)", () => {
       const cookie = await loggedIn();
       await addToCart(
         cookie,
-        (await seedProduct("Margherita", 1999)).productId,
+        (await seedProduct("Margherita", 1999)).variantId,
       );
       const invalidBodies = [
         {},
@@ -317,11 +321,79 @@ describe("Orders (e2e)", () => {
     });
   });
 
+  describe("GET /api/orders", () => {
+    it("returns the user's orders, newest first", async () => {
+      const alice = await loggedIn("alice@mail.com");
+      await addToCart(alice, (await seedProduct("Margherita", 1999)).variantId);
+      const older = await placeOrder(alice).expect(201);
+      const newer = await placeOrder(alice).expect(201);
+
+      const em = orm.em.fork();
+      await em.nativeUpdate(
+        Order,
+        { id: older.body.orderId },
+        { createdAt: new Date("2026-01-01T00:00:00.000Z") },
+      );
+
+      const res = await http()
+        .get("/api/orders")
+        .set("Cookie", alice)
+        .expect(200);
+
+      expect(res.body).toStrictEqual([
+        {
+          id: newer.body.orderId,
+          status: "pending_payment",
+          totalPrice: 1999,
+          createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.+Z$/),
+          address: {
+            city: "Warszawa",
+            street: "Marszałkowska",
+            house: "10",
+            entrance: null,
+            doorCode: null,
+            floor: null,
+            apartment: null,
+            courierComment: null,
+          },
+          items: [
+            {
+              name: "Margherita",
+              img: "https://cdn.example.com/Margherita.png",
+              size: "small",
+              crust: "crust_thin",
+              unitPrice: 1999,
+              quantity: 1,
+            },
+          ],
+        },
+        expect.objectContaining({
+          id: older.body.orderId,
+          createdAt: "2026-01-01T00:00:00.000Z",
+        }),
+      ]);
+    });
+
+    it("does not return another user's orders", async () => {
+      const alice = await loggedIn("alice@mail.com");
+      const bob = await loggedIn("bob@mail.com");
+      await addToCart(alice, (await seedProduct("Margherita", 1999)).variantId);
+      await placeOrder(alice).expect(201);
+
+      const res = await http()
+        .get("/api/orders")
+        .set("Cookie", bob)
+        .expect(200);
+
+      expect(res.body).toStrictEqual([]);
+    });
+  });
+
   describe("GET /api/orders/:orderId", () => {
     it("returns 404 for another user's order", async () => {
       const alice = await loggedIn("alice@mail.com");
       const bob = await loggedIn("bob@mail.com");
-      await addToCart(alice, (await seedProduct("Margherita", 1999)).productId);
+      await addToCart(alice, (await seedProduct("Margherita", 1999)).variantId);
       const placed = await placeOrder(alice).expect(201);
 
       await http()
@@ -353,7 +425,7 @@ describe("Orders (e2e)", () => {
     const placedOrderOf = async (cookie: string): Promise<string> => {
       await addToCart(
         cookie,
-        (await seedProduct("Margherita", 1999)).productId,
+        (await seedProduct("Margherita", 1999)).variantId,
       );
       const placed = await placeOrder(cookie).expect(201);
 

@@ -6,7 +6,7 @@ import type { App } from "supertest/types.js";
 
 import { AppModule } from "@/app.module.js";
 import { configureApp } from "@/app.setup.js";
-import { ProductSize } from "@/modules/products/entities/product-size.entity.js";
+import { ProductVariant } from "@/modules/products/entities/product-variant.entity.js";
 import { Product } from "@/modules/products/entities/product.entity.js";
 
 describe("Products (e2e)", () => {
@@ -35,7 +35,7 @@ describe("Products (e2e)", () => {
 
   const http = () => request(app.getHttpServer());
 
-  // Saves a pizza with one size per price; no prices → no sizes.
+  // Saves a pizza with one variant per price; no prices → no variants.
   const seedProduct = async (name: string, sizePrices: number[]) => {
     const em = orm.em.fork();
     const product = em.create(Product, {
@@ -50,18 +50,20 @@ describe("Products (e2e)", () => {
       sodium: "",
     });
     sizePrices.forEach((price, index) =>
-      em.create(ProductSize, {
+      em.create(ProductVariant, {
         product,
-        type: `size-${index}`,
+        size: `size-${index}`,
         price,
         volume: 0,
       }),
     );
     await em.flush();
+
+    return product.id;
   };
 
   describe("GET /api/products", () => {
-    it("is public and returns the menu fields with the lowest size price", async () => {
+    it("is public and returns the menu fields with the lowest variant price", async () => {
       await seedProduct("Margherita", [4199, 1999, 3099]);
 
       const res = await http().get("/api/products").expect(200);
@@ -94,7 +96,7 @@ describe("Products (e2e)", () => {
       );
     });
 
-    it("leaves out products without sizes: they have no price", async () => {
+    it("leaves out products without variants: they have no price", async () => {
       await seedProduct("Priced", [1999]);
       await seedProduct("Unpriced", []);
 
@@ -107,6 +109,47 @@ describe("Products (e2e)", () => {
 
     it("returns an empty list when there are no products", async () => {
       await http().get("/api/products").expect(200, []);
+    });
+  });
+
+  describe("GET /api/products/:id", () => {
+    it("is public and returns the product with its variants, cheapest first", async () => {
+      const id = await seedProduct("Margherita", [4199, 1999]);
+
+      const res = await http().get(`/api/products/${id}`).expect(200);
+
+      expect(res.body).toStrictEqual({
+        id,
+        category: "pizza",
+        name: "Margherita",
+        description: "Margherita description",
+        img: "https://cdn.example.com/Margherita.png",
+        priceFrom: 1999,
+        isVegetarian: false,
+        isGlutenFree: false,
+        isNovelty: false,
+        isHit: false,
+        variants: [
+          { id: expect.any(String), size: "size-1", crust: null, price: 1999 },
+          { id: expect.any(String), size: "size-0", crust: null, price: 4199 },
+        ],
+      });
+    });
+
+    it("returns 404 for an unknown product", async () => {
+      await http()
+        .get("/api/products/0190a000-0000-7000-8000-000000000000")
+        .expect(404);
+    });
+
+    it("returns 404 for a product without variants", async () => {
+      const id = await seedProduct("Unpriced", []);
+
+      await http().get(`/api/products/${id}`).expect(404);
+    });
+
+    it("returns 400 for an invalid id", async () => {
+      await http().get("/api/products/not-a-uuid").expect(400);
     });
   });
 });

@@ -11,7 +11,15 @@ export class OrderMapper {
   static toResponse(order: OrderWithItems): OrderResponseDto {
     return plainToInstance(
       OrderResponseDto,
-      serialize(order, { populate: ["items.productSize.product"] }),
+      serialize(order, { populate: ["items.variant.product"] }),
+      { excludeExtraneousValues: true },
+    );
+  }
+
+  static toResponseArray(orders: OrderWithItems[]): OrderResponseDto[] {
+    return plainToInstance(
+      OrderResponseDto,
+      serialize(orders, { populate: ["items.variant.product"] }),
       { excludeExtraneousValues: true },
     );
   }

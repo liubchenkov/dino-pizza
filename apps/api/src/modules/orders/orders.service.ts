@@ -41,13 +41,14 @@ export class OrdersService {
     }
 
     const items = cartItems.map((cartItem) => {
-      const size = cartItem.productSize.getEntity();
+      const variant = cartItem.variant.getEntity();
 
       return {
-        productSize: cartItem.productSize,
-        name: size.product.getEntity().name,
-        size: size.type,
-        unitPrice: size.price,
+        variant: cartItem.variant,
+        name: variant.product.getEntity().name,
+        size: variant.size,
+        crust: variant.crust,
+        unitPrice: variant.price,
         quantity: cartItem.quantity,
       };
     });
@@ -95,6 +96,12 @@ export class OrdersService {
     );
 
     return OrderMapper.toPlaceOrderResponse(order);
+  }
+
+  async getOrders(userId: string): Promise<OrderResponseDto[]> {
+    const orders = await this.orders.findAllWithItemsByUser(userId);
+
+    return OrderMapper.toResponseArray(orders);
   }
 
   async getOrder(userId: string, orderId: string): Promise<OrderResponseDto> {
