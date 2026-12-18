@@ -38,5 +38,3 @@ Next (rewrites в `next.config.ts`) проксирует запросы `/api/*`
 
 - [CLAUDE.md](CLAUDE.md): как работать в репозитории
 - [apps/api/docs/architecture.md](apps/api/docs/architecture.md): архитектура бэкенда
-- [apps/web/docs/architecture.md](apps/web/docs/architecture.md): архитектура фронтенда
-- [apps/web/docs/naming.md](apps/web/docs/naming.md): соглашения об именовании

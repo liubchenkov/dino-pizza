@@ -1,10 +1,10 @@
 # Khrumko Pizza
 
 pnpm monorepo: `apps/web` (Next.js 16) and `apps/api` (NestJS 12, MikroORM 7, PostgreSQL).
-Each app has its own `CLAUDE.md` and `docs/`: follow them for every change in that app.
+Each app has its own `CLAUDE.md`: follow it for every change in that app.
 
 - `apps/api/CLAUDE.md` → `apps/api/docs/architecture.md`
-- `apps/web/CLAUDE.md` → `apps/web/docs/architecture.md`, `apps/web/docs/naming.md`
+- `apps/web/CLAUDE.md` → the `coding` skill (architecture, features, naming)
 - Contracts shared between web and api go to `packages/types`.
 
 ## Stack
