@@ -1,6 +1,6 @@
 export type { CartItem } from "./cart.types";
-export { CartAddButton } from "./components/CartAddButton";
-export { CartButton } from "./components/CartButton";
+export { CartAddButton } from "./cartAddButton";
+export { CartButton } from "./cartDrawer";
+export { CartItemInlineRow } from "./components/CartItemInlineRow";
 export { useCart } from "./hooks/useCart";
 export { useSetEmptyCart } from "./hooks/useSetEmptyCart";
-export { getSizeLabel } from "./lib/getSizeLabel";

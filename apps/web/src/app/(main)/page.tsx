@@ -1,4 +1,4 @@
-import { CartAddButton, CartButton } from "@/features/cart";
+import { CartButton } from "@/features/cart";
 import { ProductCatalog, ProductCategoryFilters } from "@/features/products";
 import { Container } from "@/shared/ui/container";
 
@@ -10,11 +10,7 @@ export default function HomePage() {
         <CartButton />
       </div>
 
-      <ProductCatalog
-        renderProductAction={(product) => (
-          <CartAddButton productId={product.id} priceFrom={product.priceFrom} />
-        )}
-      />
+      <ProductCatalog />
     </Container>
   );
 }

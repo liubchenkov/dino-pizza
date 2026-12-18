@@ -1,3 +1,11 @@
-export { ProductCatalog } from "./components/ProductCatalog";
-export { ProductCategoryFilters } from "./components/ProductCategoryFilters";
-export { productCategories } from "./lib/productCategories";
+export {
+  ProductCatalog,
+  ProductCategoryFilters,
+  productCategories,
+} from "./productCatalog";
+export {
+  getProductDetails,
+  ProductDetailsSkeleton,
+  ProductDialog,
+  ProductPurchase,
+} from "./productDetails";

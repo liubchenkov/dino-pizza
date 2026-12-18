@@ -12,9 +12,9 @@ const textVariants = cva("", {
     },
     weight: {
       normal: "font-normal",
-      semimedium: "font-semimedium",
       medium: "font-medium",
       semibold: "font-semibold",
+      bold: "font-bold",
     },
   },
   defaultVariants: {

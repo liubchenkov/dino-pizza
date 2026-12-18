@@ -1,1 +1,3 @@
-export { PaymentForm } from "./components/PaymentForm";
+export { PaymentForm } from "./paymentForm";
+export { PaymentMethods, PaymentStripeProvider } from "./paymentMethods";
+export { PaymentSuccess } from "./paymentSuccess";

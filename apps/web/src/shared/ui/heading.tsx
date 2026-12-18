@@ -15,10 +15,10 @@ const headingVariants = cva("tracking-tight", {
     },
     weight: {
       regular: "font-normal",
-      semimedium: "font-semimedium",
       medium: "font-medium",
       semibold: "font-semibold",
       bold: "font-bold",
+      extrabold: "font-extrabold",
     },
   },
   defaultVariants: {
@@ -28,7 +28,7 @@ const headingVariants = cva("tracking-tight", {
 });
 
 type HeadingSize = 1 | 2 | 3 | 4 | 5 | 6;
-type HeadingWeight = "regular" | "semimedium" | "medium" | "semibold" | "bold";
+type HeadingWeight = "regular" | "medium" | "semibold" | "bold" | "extrabold";
 
 type HeadingProps = {
   size?: HeadingSize;

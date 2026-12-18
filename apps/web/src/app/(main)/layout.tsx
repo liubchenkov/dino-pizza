@@ -1,13 +1,15 @@
 import { QueryProvider } from "@/app/providers/QueryProvider";
+import { CheckoutAddressButton } from "@/features/checkout";
 import { Footer } from "@/layout/Footer";
 import { Header } from "@/layout/Header";
 
-export default function MainLayout({ children }: LayoutProps<"/">) {
+export default function MainLayout({ children, modal }: LayoutProps<"/">) {
   return (
     <QueryProvider>
-      <Header />
+      <Header addressButton={<CheckoutAddressButton />} />
       <main>{children}</main>
       <Footer />
+      {modal}
     </QueryProvider>
   );
 }

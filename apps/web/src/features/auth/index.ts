@@ -1,7 +1,11 @@
 export { REDIRECT_PARAM, SESSION_COOKIE_NAME } from "./auth.constants";
+export { AuthDevices } from "./authDevices";
 export { LoginForm } from "./authLogin";
+export { AuthLogoutButton } from "./authLogout";
 export { RegisterForm } from "./authRegister";
 export { AuthSessionWatcher } from "./components/AuthSessionWatcher";
 export { AuthUserMenu } from "./authUserMenu";
+export { emailField, firstnameField } from "./fields.schema";
 export { useCurrentUser } from "./hooks/useCurrentUser";
 export { useRedirectToLogin } from "./hooks/useRedirectToLogin";
+export { useSetCurrentUser } from "./hooks/useSetCurrentUser";

@@ -5,12 +5,12 @@ import {
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { refreshAuthTokens } from "@/features/auth/lib/refreshAuthTokens";
+import { refreshAuthTokens } from "@/features/auth/helpers/refreshAuthTokens";
 
 import { config, proxy } from "./proxy";
 
 // Mocks only the API call: the proxy and refreshSessionCookies run for real.
-vi.mock("@/features/auth/lib/refreshAuthTokens", () => ({
+vi.mock("@/features/auth/helpers/refreshAuthTokens", () => ({
   refreshAuthTokens: vi.fn(),
 }));
 

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { ROUTES } from "@/shared/config/routes.config";
 
-import { getCurrentUser } from "../lib/getCurrentUser";
+import { getCurrentUser } from "../helpers/getCurrentUser";
 
 interface GuestGateProps {
   children: ReactNode;

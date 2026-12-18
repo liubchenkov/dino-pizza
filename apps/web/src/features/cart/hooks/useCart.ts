@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useCurrentUser } from "@/features/auth";
 
-import { CART_QUERIES } from "../cart.queries";
+import { CART_QUERIES } from "../api/cart.queries";
 
 export function useCart() {
   const user = useCurrentUser();

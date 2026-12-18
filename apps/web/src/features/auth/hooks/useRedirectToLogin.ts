@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 
-import { getLoginHref } from "../lib/getLoginHref";
+import { getLoginHref } from "../helpers/getLoginHref";
 
 export function useRedirectToLogin() {
   const router = useRouter();

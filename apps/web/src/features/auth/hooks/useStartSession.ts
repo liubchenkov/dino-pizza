@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 
-import { AUTH_QUERIES } from "../auth.queries";
+import { AUTH_QUERIES } from "../api/auth.queries";
 import type { User } from "../auth.types";
 
 export function useStartSession() {

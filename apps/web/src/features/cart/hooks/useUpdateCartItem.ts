@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 
-import { cartApi } from "../cart.api";
+import { cartApi } from "../api/cart.api";
 import { useSetCart } from "./useSetCart";
 
 type UpdateCartItemVariables = { itemId: string; quantity: number };

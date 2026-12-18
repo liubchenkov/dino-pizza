@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 
-import { CART_QUERIES } from "../cart.queries";
+import { CART_QUERIES } from "../api/cart.queries";
 import type { Cart } from "../cart.types";
 
 export function useSetCart() {

@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   typedRoutes: true,
   partialPrefetching: true,
+  experimental: {
+    turbopackFileSystemCacheForDev: false,
+  },
   images: {
     // Product photos from the seed data (Dodo Pizza CDN).
     remotePatterns: [new URL("https://media.dodostatic.com/image/**")],

@@ -1,0 +1,99 @@
+"use client";
+
+import { X } from "lucide-react";
+import type { ReactElement } from "react";
+
+import { Button } from "@/shared/ui/button";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/shared/ui/drawer";
+import { FieldError } from "@/shared/ui/field";
+
+import type { User } from "../../users.types";
+import { useUserProfileEditDrawer } from "../hooks/useUserProfileEditDrawer";
+import { UserProfileField } from "./UserProfileField";
+
+type UserProfileEditDrawerProps = {
+  user: User;
+  trigger: ReactElement;
+};
+
+export function UserProfileEditDrawer({
+  user,
+  trigger,
+}: UserProfileEditDrawerProps) {
+  const { form, state, functions } = useUserProfileEditDrawer({ user });
+  const { errors } = form.formState;
+
+  return (
+    <Drawer
+      swipeDirection="right"
+      open={state.open}
+      onOpenChange={functions.onOpenChange}
+    >
+      <DrawerTrigger render={trigger} />
+      <DrawerContent>
+        <form
+          noValidate
+          onSubmit={functions.onSubmit}
+          className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-6"
+        >
+          <div className="flex h-14 items-center gap-2 py-3">
+            <DrawerTitle className="flex-1 text-2xl leading-8 font-bold tracking-[0.12px]">
+              Редактирование данных
+            </DrawerTitle>
+            <DrawerClose
+              aria-label="Закрыть"
+              className="flex size-6 shrink-0 items-center justify-center rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <X className="size-6" />
+            </DrawerClose>
+          </div>
+
+          <UserProfileField
+            id="profile-firstname"
+            label="Имя"
+            autoComplete="given-name"
+            error={errors.firstname}
+            registration={form.register("firstname")}
+          />
+          <UserProfileField
+            id="profile-phone"
+            label="Телефон"
+            type="tel"
+            autoComplete="tel"
+            error={errors.phone}
+            registration={form.register("phone")}
+          />
+          <UserProfileField
+            id="profile-email"
+            label="Email"
+            type="email"
+            autoComplete="email"
+            error={errors.email}
+            registration={form.register("email")}
+          />
+
+          <div className="flex flex-col gap-2 py-4">
+            <Button
+              type="submit"
+              variant="secondary"
+              pending={state.pending}
+              className="h-13 w-full px-6"
+            >
+              Обновить данные
+            </Button>
+            <FieldError
+              errors={[errors.root?.server]}
+              className="text-center"
+            />
+          </div>
+        </form>
+      </DrawerContent>
+    </Drawer>
+  );
+}

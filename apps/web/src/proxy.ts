@@ -5,7 +5,11 @@ import { REDIRECT_PARAM, SESSION_COOKIE_NAME } from "@/features/auth";
 import { refreshSessionCookies } from "@/features/auth/server";
 import { ROUTES } from "@/shared/config/routes.config";
 
-const PROTECTED_PATHS: Route[] = [ROUTES.profile, ROUTES.checkout];
+const PROTECTED_PATHS: Route[] = [
+  ROUTES.profile,
+  ROUTES.orders,
+  ROUTES.checkout,
+];
 
 function isProtectedPath(pathname: string) {
   return PROTECTED_PATHS.some(

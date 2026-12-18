@@ -8,10 +8,10 @@ import { useForm } from "react-hook-form";
 
 import { setFormServerError } from "@/shared/lib/setFormServerError";
 
-import { authApi } from "../auth.api";
+import { authApi } from "../api/auth.api";
 import { REDIRECT_PARAM } from "../auth.constants";
+import { getSafeRedirect } from "../helpers/getSafeRedirect";
 import { useStartSession } from "../hooks/useStartSession";
-import { getSafeRedirect } from "../lib/getSafeRedirect";
 import { loginSchema, type LoginValues } from "./login.schema";
 
 export const useLoginForm = () => {

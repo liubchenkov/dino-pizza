@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 
 import { ROUTES } from "@/shared/config/routes.config";
 
-import { authApi } from "../auth.api";
+import { authApi } from "../api/auth.api";
 
 export function useLogout() {
   const logoutMutation = useMutation({

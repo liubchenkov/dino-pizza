@@ -1,33 +1,29 @@
-import { History, User } from "lucide-react";
-import Image from "next/image";
+import type { ReactNode } from "react";
 
 import { AuthUserMenu } from "@/features/auth";
-import mascotLogo from "@/shared/assets/mascot-logo.png";
-import textLogo from "@/shared/assets/text-logo.png";
-import { Button } from "@/shared/ui/button";
+import { ROUTES } from "@/shared/config/routes.config";
 import { Container } from "@/shared/ui/container";
+import { Heading } from "@/shared/ui/heading";
+import { NavLink } from "@/shared/ui/nav-link";
 
-export function Header() {
+type HeaderProps = {
+  addressButton?: ReactNode;
+};
+
+export function Header({ addressButton }: HeaderProps) {
   return (
     <header>
       <Container className="flex items-center justify-between py-4">
-        <div className="flex items-center gap-2">
-          <Image
-            src={textLogo}
-            alt="Khrumko Pizza"
-            loading="eager"
-            unoptimized
-            className="h-13 w-auto"
-          />
-        </div>
+        <Heading weight="extrabold" size={3}>
+          🍕 KHRUMKO
+        </Heading>
 
-        <div className="flex gap-1">
-          <Button size={"icon"} variant={"secondary"}>
-            <History />
-          </Button>
-          <Button size={"icon"} variant={"secondary"}>
-            <User />
-          </Button>
+        <div className="flex items-center gap-6">
+          {addressButton}
+          <nav aria-label="Основная навигация" className="flex gap-6">
+            <NavLink href={ROUTES.orders}>Мои заказы</NavLink>
+            <NavLink href={ROUTES.profile}>Профиль</NavLink>
+          </nav>
           <AuthUserMenu />
         </div>
       </Container>

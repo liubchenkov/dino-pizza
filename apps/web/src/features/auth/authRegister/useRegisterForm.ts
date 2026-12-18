@@ -9,7 +9,7 @@ import { useForm } from "react-hook-form";
 import { ROUTES } from "@/shared/config/routes.config";
 import { setFormServerError } from "@/shared/lib/setFormServerError";
 
-import { authApi } from "../auth.api";
+import { authApi } from "../api/auth.api";
 import { useStartSession } from "../hooks/useStartSession";
 import { registerSchema, RegisterValues } from "./register.schema";
 

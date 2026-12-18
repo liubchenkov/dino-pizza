@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { getHttpStatus } from "@/shared/api/getHttpStatus";
 import { ROUTES } from "@/shared/config/routes.config";
 
-import { AUTH_QUERIES } from "../auth.queries";
+import { AUTH_QUERIES } from "../api/auth.queries";
 
 export function AuthSessionWatcher() {
   const queryClient = useQueryClient();
