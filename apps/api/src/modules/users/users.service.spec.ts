@@ -151,6 +151,90 @@ describe("UsersService", () => {
     });
   });
 
+  describe("updateProfile", () => {
+    it("updates the profile, saves and returns the response", async () => {
+      const user = {
+        id: "user-1",
+        firstname: "Alice",
+        email: "alice@mail.com",
+        phone: null,
+      } as User;
+      const response = { id: "user-1" } as UserResponseDto;
+      findOne.mockResolvedValue(user);
+      toResponse.mockReturnValue(response);
+
+      await expect(
+        service.updateProfile("user-1", {
+          firstname: "Bob",
+          email: " Bob@Mail.COM ",
+          phone: "+7 913 123 45 67",
+        }),
+      ).resolves.toBe(response);
+
+      expect(findOne).toHaveBeenCalledWith({ id: "user-1" });
+      expect(user).toMatchObject({
+        firstname: "Bob",
+        email: "bob@mail.com",
+        phone: "+7 913 123 45 67",
+      });
+      expect(persist).toHaveBeenCalledWith(user);
+      expect(flush).toHaveBeenCalledOnce();
+      expect(toResponse).toHaveBeenCalledWith(user);
+    });
+
+    it("clears the phone when it is missing", async () => {
+      const user = { id: "user-1", phone: "+7 913 123 45 67" } as User;
+      findOne.mockResolvedValue(user);
+      toResponse.mockReturnValue({ id: "user-1" } as UserResponseDto);
+
+      await service.updateProfile("user-1", {
+        firstname: "Alice",
+        email: "alice@mail.com",
+      });
+
+      expect(user.phone).toBeNull();
+    });
+
+    it("turns a taken email into 409", async () => {
+      findOne.mockResolvedValue({ id: "user-1" } as User);
+      flush.mockRejectedValue(
+        new UniqueConstraintViolationException(new Error("duplicate key")),
+      );
+
+      await expect(
+        service.updateProfile("user-1", {
+          firstname: "Alice",
+          email: "taken@mail.com",
+        }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it("rethrows other database errors", async () => {
+      const dbError = new Error("connection lost");
+      findOne.mockResolvedValue({ id: "user-1" } as User);
+      flush.mockRejectedValue(dbError);
+
+      await expect(
+        service.updateProfile("user-1", {
+          firstname: "Alice",
+          email: "alice@mail.com",
+        }),
+      ).rejects.toBe(dbError);
+    });
+
+    it("throws and saves nothing when the user does not exist", async () => {
+      findOne.mockResolvedValue(null);
+
+      await expect(
+        service.updateProfile("missing", {
+          firstname: "Alice",
+          email: "alice@mail.com",
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(flush).not.toHaveBeenCalled();
+    });
+  });
+
   describe("saveAddress", () => {
     const dto: SaveAddressDto = {
       city: "Warszawa",

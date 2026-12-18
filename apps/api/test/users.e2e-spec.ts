@@ -46,8 +46,8 @@ describe("Users (e2e)", () => {
 
   const http = () => request(app.getHttpServer());
 
-  const loggedIn = async (): Promise<string> => {
-    const credentials = { email: "alice@mail.com", password: "password123" };
+  const loggedIn = async (email = "alice@mail.com"): Promise<string> => {
+    const credentials = { email, password: "password123" };
     await http()
       .post("/api/auth/register")
       .send({ ...credentials, firstname: "Alice" })
@@ -63,6 +63,107 @@ describe("Users (e2e)", () => {
 
   const saveAddress = (cookie: string, body: object) =>
     http().put("/api/users/me/address").set("Cookie", cookie).send(body);
+
+  const updateProfile = (cookie: string, body: object) =>
+    http().put("/api/users/me/profile").set("Cookie", cookie).send(body);
+
+  describe("PUT /api/users/me/profile", () => {
+    const profile = {
+      firstname: "Bob",
+      email: "bob@mail.com",
+      phone: "+7 913 123 45 67",
+    };
+
+    it("updates the profile and returns the user", async () => {
+      const cookie = await loggedIn();
+
+      const res = await updateProfile(cookie, {
+        firstname: " Bob ",
+        email: " Bob@Mail.com ",
+        phone: " +7 913 123 45 67 ",
+      }).expect(200);
+
+      expect(res.body).toStrictEqual({
+        id: expect.any(String),
+        email: "bob@mail.com",
+        firstname: "Bob",
+        middlename: null,
+        lastname: null,
+        phone: "+7 913 123 45 67",
+        city: null,
+        avatarUrl: null,
+        address: null,
+      });
+    });
+
+    it("keeps the profile for GET /api/auth/me and login with the new email", async () => {
+      const cookie = await loggedIn();
+      await updateProfile(cookie, profile).expect(200);
+
+      const me = await http()
+        .get("/api/auth/me")
+        .set("Cookie", cookie)
+        .expect(200);
+      expect(me.body).toMatchObject(profile);
+
+      await http()
+        .post("/api/auth/login")
+        .send({ email: "bob@mail.com", password: "password123" })
+        .expect(200);
+    });
+
+    it("clears the phone when it is missing", async () => {
+      const cookie = await loggedIn();
+      await updateProfile(cookie, profile).expect(200);
+
+      const res = await updateProfile(cookie, {
+        firstname: "Bob",
+        email: "bob@mail.com",
+      }).expect(200);
+
+      expect(res.body.phone).toBeNull();
+    });
+
+    it("returns 409 when the email belongs to another user", async () => {
+      await loggedIn("bob@mail.com");
+      const cookie = await loggedIn("alice@mail.com");
+
+      await updateProfile(cookie, profile).expect(409);
+
+      const me = await http().get("/api/auth/me").set("Cookie", cookie);
+      expect(me.body.email).toBe("alice@mail.com");
+    });
+
+    it("returns 400 for an invalid body and saves nothing", async () => {
+      const cookie = await loggedIn();
+      const invalidBodies = [
+        {},
+        { ...profile, firstname: "  " },
+        { ...profile, firstname: "x".repeat(129) },
+        { ...profile, email: "not-an-email" },
+        { ...profile, email: undefined },
+        { ...profile, phone: "" },
+        { ...profile, phone: "call me" },
+        { ...profile, phone: "+7 913 123 45 67 89 00 11" },
+        { ...profile, lastname: "Smith" },
+      ];
+
+      for (const body of invalidBodies) {
+        await updateProfile(cookie, body).expect(400);
+      }
+
+      const me = await http().get("/api/auth/me").set("Cookie", cookie);
+      expect(me.body).toMatchObject({
+        firstname: "Alice",
+        email: "alice@mail.com",
+        phone: null,
+      });
+    });
+
+    it("returns 401 for a guest", async () => {
+      await http().put("/api/users/me/profile").send(profile).expect(401);
+    });
+  });
 
   describe("PUT /api/users/me/address", () => {
     it("saves the address and returns the user with it", async () => {

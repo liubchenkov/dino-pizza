@@ -37,3 +37,10 @@ export interface SaveAddressRequest {
   apartment?: string;
   courierComment?: string;
 }
+
+/** PUT /api/users/me/profile */
+export interface UpdateProfileRequest {
+  firstname: string;
+  email: string;
+  phone?: string;
+}

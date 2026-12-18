@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 
 import type { SaveAddressDto } from "./dto/save-address.dto.js";
+import type { UpdateProfileDto } from "./dto/update-profile.dto.js";
 import type { UserResponseDto } from "./dto/user-response.dto.js";
 import { SavedAddress } from "./saved-address.embeddable.js";
 import type { User } from "./user.entity.js";
@@ -71,6 +72,28 @@ export class UsersService {
     }
 
     return user;
+  }
+
+  async updateProfile(
+    userId: string,
+    dto: UpdateProfileDto,
+  ): Promise<UserResponseDto> {
+    const user = await this.getById(userId);
+
+    user.firstname = dto.firstname;
+    user.email = normalizeEmail(dto.email);
+    user.phone = dto.phone ?? null;
+
+    try {
+      await this.users.persist(user).flush();
+    } catch (error) {
+      if (error instanceof UniqueConstraintViolationException) {
+        throw new ConflictException("Email already registered");
+      }
+      throw error;
+    }
+
+    return UserMapper.toResponse(user);
   }
 
   async saveAddress(
