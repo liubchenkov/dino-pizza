@@ -80,6 +80,7 @@ describe("AuthService", () => {
     it("passes the hash, not the plain password, to create", async () => {
       findByEmail.mockResolvedValue(null);
       hash.mockResolvedValue("hashed-password");
+      create.mockResolvedValue({ id: "user-1" } as User);
 
       await service.register(dto);
 

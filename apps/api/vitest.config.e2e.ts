@@ -12,6 +12,7 @@ export default defineConfig({
     include: ["**/*.e2e-spec.ts"],
     env: {
       NODE_ENV: "test",
+      LOG_LEVEL: "silent",
       DATABASE_URL: TEST_DATABASE_URL,
       JWT_SECRET: "e2e-test-secret-that-is-at-least-32-chars",
       STRIPE_SECRET_KEY: "sk_test_e2e",

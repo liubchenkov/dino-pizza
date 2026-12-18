@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
+  Logger,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import Stripe from "stripe";
@@ -19,6 +20,8 @@ import type {
 
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
+
   constructor(
     private readonly customers: PaymentCustomerRepository,
     private readonly stripe: Stripe,
@@ -121,6 +124,10 @@ export class PaymentsService {
     signature: string | undefined,
   ): Stripe.Event {
     if (!rawBody || !signature) {
+      this.logger.warn(
+        { reason: rawBody ? "missing_signature" : "missing_payload" },
+        "Payment webhook rejected",
+      );
       throw new BadRequestException("Missing webhook payload or signature");
     }
 
@@ -132,6 +139,10 @@ export class PaymentsService {
       );
     } catch (error) {
       if (error instanceof Stripe.errors.StripeSignatureVerificationError) {
+        this.logger.warn(
+          { reason: "invalid_signature" },
+          "Payment webhook rejected",
+        );
         throw new BadRequestException("Invalid webhook signature");
       }
       throw error;

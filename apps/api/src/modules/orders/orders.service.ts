@@ -4,6 +4,7 @@ import {
   ConflictException,
   Injectable,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import type Stripe from "stripe";
@@ -21,6 +22,8 @@ import { ORDER_MIN_TOTAL_PRICE } from "./orders.constants.js";
 
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name);
+
   constructor(
     private readonly orders: OrderRepository,
     private readonly cartService: CartService,
@@ -86,6 +89,11 @@ export class OrdersService {
 
     await this.orders.persist(order).flush();
 
+    this.logger.log(
+      { orderId: order.id, totalPrice, itemsCount: items.length },
+      "Order placed",
+    );
+
     return OrderMapper.toPlaceOrderResponse(order);
   }
 
@@ -136,20 +144,45 @@ export class OrdersService {
   }
 
   private async handlePaymentEvent(event: Stripe.Event): Promise<void> {
+    this.logger.log(
+      { eventId: event.id, type: event.type },
+      "Payment webhook received",
+    );
+
     switch (event.type) {
       case "payment_intent.succeeded": {
-        const paymentIntentId = event.data.object.id;
-        await this.em.transactional(async () => {
-          const userId = await this.orders.markPaid(paymentIntentId);
-          if (userId) {
-            await this.cartService.clearCart(userId);
+        const paymentIntent = event.data.object;
+        const userId = await this.em.transactional(async () => {
+          const paidUserId = await this.orders.markPaid(paymentIntent.id);
+          if (paidUserId) {
+            await this.cartService.clearCart(paidUserId);
           }
+          return paidUserId;
         });
+        if (userId) {
+          this.logger.log(
+            {
+              orderId: paymentIntent.metadata.orderId,
+              paymentIntentId: paymentIntent.id,
+            },
+            "Order paid",
+          );
+        }
         return;
       }
-      case "payment_intent.payment_failed":
-        await this.orders.markFailed(event.data.object.id);
+      case "payment_intent.payment_failed": {
+        const paymentIntent = event.data.object;
+        await this.orders.markFailed(paymentIntent.id);
+        this.logger.warn(
+          {
+            orderId: paymentIntent.metadata.orderId,
+            paymentIntentId: paymentIntent.id,
+            code: paymentIntent.last_payment_error?.code,
+          },
+          "Order payment failed",
+        );
         return;
+      }
       default:
         return;
     }

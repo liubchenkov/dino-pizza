@@ -1,7 +1,9 @@
 import { Module } from "@nestjs/common";
-import { ConfigModule } from "@nestjs/config";
+import { ConfigModule, ConfigService } from "@nestjs/config";
+import { LoggerModule } from "nestjs-pino";
 
 import { validateEnv } from "@/config/env.validation.js";
+import { createLoggerParams } from "@/config/logger.config.js";
 import { DatabaseModule } from "@/database/database.module.js";
 import { AuthModule } from "@/modules/auth/auth.module.js";
 import { CartModule } from "@/modules/cart/cart.module.js";
@@ -17,6 +19,10 @@ import { AppService } from "./app.service.js";
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+    LoggerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: createLoggerParams,
+    }),
     DatabaseModule,
     UsersModule,
     AuthModule,

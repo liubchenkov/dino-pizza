@@ -357,7 +357,12 @@ describe("OrdersService", () => {
     const rawBody = Buffer.from("{}");
     const signature = "t=1,v1=abc";
     const makeEvent = (type: string, paymentIntentId = "pi_1") =>
-      ({ type, data: { object: { id: paymentIntentId } } }) as Stripe.Event;
+      ({
+        type,
+        data: {
+          object: { id: paymentIntentId, metadata: { orderId: "order-1" } },
+        },
+      }) as unknown as Stripe.Event;
 
     beforeEach(() => {
       transactional.mockImplementation((callback: () => Promise<unknown>) =>

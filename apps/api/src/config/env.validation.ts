@@ -19,9 +19,22 @@ export enum NodeEnv {
   Production = "production",
 }
 
+export enum LogLevel {
+  Fatal = "fatal",
+  Error = "error",
+  Warn = "warn",
+  Info = "info",
+  Debug = "debug",
+  Trace = "trace",
+  Silent = "silent",
+}
+
 export class EnvironmentVariables {
   @IsEnum(NodeEnv)
   NODE_ENV: NodeEnv = NodeEnv.Development;
+
+  @IsEnum(LogLevel)
+  LOG_LEVEL: LogLevel = LogLevel.Info;
 
   @Type(() => Number)
   @IsInt()

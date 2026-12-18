@@ -1,4 +1,4 @@
-import { BadGatewayException, Injectable } from "@nestjs/common";
+import { BadGatewayException, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
 import type { EnvironmentVariables } from "@/config/env.validation.js";
@@ -15,6 +15,7 @@ import type { GeoPoint, NominatimReverseResult } from "./geocoding.types.js";
 
 @Injectable()
 export class GeocodingService {
+  private readonly logger = new Logger(GeocodingService.name);
   private readonly reverseCache = new Map<string, ReverseGeocodeResponseDto>();
   private nextNominatimRequestAt = 0;
 
@@ -53,6 +54,7 @@ export class GeocodingService {
       addressdetails: "1",
     }).toString();
 
+    const startedAt = Date.now();
     let response: Response;
     try {
       response = await fetch(url, {
@@ -64,12 +66,20 @@ export class GeocodingService {
         signal: AbortSignal.timeout(NOMINATIM_TIMEOUT_MS),
       });
     } catch (error) {
+      this.logger.warn(
+        { err: error, responseTime: Date.now() - startedAt },
+        "Nominatim is unreachable",
+      );
       throw new BadGatewayException("Geocoding service is unreachable", {
         cause: error,
       });
     }
 
     if (!response.ok) {
+      this.logger.warn(
+        { status: response.status, responseTime: Date.now() - startedAt },
+        "Nominatim responded with an error",
+      );
       throw new BadGatewayException(
         `Geocoding service responded with ${response.status}`,
       );

@@ -2,6 +2,7 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import {
   ConflictException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from "@nestjs/common";
 
@@ -16,6 +17,8 @@ import { PasswordService } from "./password/password.service.js";
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly usersService: UsersService,
     private readonly passwordService: PasswordService,
@@ -48,6 +51,8 @@ export class AuthService {
       firstname: dto.firstname,
     });
 
+    this.logger.log({ userId: createdUser.id }, "User registered");
+
     return UserMapper.toResponse(createdUser);
   }
 
@@ -55,6 +60,10 @@ export class AuthService {
     const user = await this.usersService.findByEmailWithPasswordHash(dto.email);
 
     if (!user?.passwordHash) {
+      this.logger.warn(
+        { reason: user ? "no_password" : "unknown_email" },
+        "Login failed",
+      );
       throw new UnauthorizedException("Email or password is wrong");
     }
 
@@ -64,10 +73,16 @@ export class AuthService {
     );
 
     if (!isPasswordMatch) {
+      this.logger.warn(
+        { userId: user.id, reason: "wrong_password" },
+        "Login failed",
+      );
       throw new UnauthorizedException("Email or password is wrong");
     }
 
     const tokens = await this.jwtStrategy.createSession(user.id, meta);
+
+    this.logger.log({ userId: user.id }, "User logged in");
 
     return { user: UserMapper.toResponse(user), tokens };
   }
@@ -83,5 +98,7 @@ export class AuthService {
 
   async logout(sessionId: string) {
     await this.jwtStrategy.revoke(sessionId);
+
+    this.logger.log({ sessionId }, "User logged out");
   }
 }
