@@ -1,5 +1,5 @@
 {
-  "name": "@khrumko-pizza/web",
+  "name": "@dino-pizza/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -14,8 +14,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@dino-pizza/types": "workspace:*",
     "@hookform/resolvers": "^7.0.6",
-    "@khrumko-pizza/types": "workspace:*",
     "@stripe/react-stripe-js": "^7.1.0",
     "@stripe/stripe-js": "^10.4.0",
     "@tanstack/react-query": "^5.105.3",

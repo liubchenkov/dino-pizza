@@ -1,7 +1,7 @@
 import type {
   DeliveryAddressRequest,
   SavedAddressResponse,
-} from "@khrumko-pizza/types";
+} from "@dino-pizza/types";
 
 export function toDeliveryAddressRequest(
   address: SavedAddressResponse,

@@ -1,7 +1,7 @@
 export type {
   ProductDetailsResponse as ProductWithVariants,
   ProductVariantResponse as ProductVariant,
-} from "@khrumko-pizza/types";
+} from "@dino-pizza/types";
 
 export type ProductOption = {
   value: string;

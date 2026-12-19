@@ -15,7 +15,7 @@ export function Header({ addressButton }: HeaderProps) {
     <header>
       <Container className="flex items-center justify-between py-4">
         <Heading weight="extrabold" size={3}>
-          🍕 KHRUMKO
+          🍕 DINO
         </Heading>
 
         <div className="flex items-center gap-6">

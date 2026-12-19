@@ -1,4 +1,4 @@
-import type { LoginRequest } from "@khrumko-pizza/types";
+import type { LoginRequest } from "@dino-pizza/types";
 import { IsEmail, IsString, MaxLength } from "class-validator";
 
 import { Trim } from "@/common/decorators/trim.decorator.js";

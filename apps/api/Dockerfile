@@ -6,13 +6,13 @@ COPY apps/api/package.json apps/api/
 COPY packages/types/package.json packages/types/
 
 FROM base AS build
-RUN pnpm install --frozen-lockfile --filter "@khrumko-pizza/api..."
+RUN pnpm install --frozen-lockfile --filter "@dino-pizza/api..."
 COPY packages/types packages/types
 COPY apps/api apps/api
-RUN pnpm --filter @khrumko-pizza/api build
+RUN pnpm --filter @dino-pizza/api build
 
 FROM base AS production-dependencies
-RUN pnpm install --prod --frozen-lockfile --filter "@khrumko-pizza/api..."
+RUN pnpm install --prod --frozen-lockfile --filter "@dino-pizza/api..."
 
 FROM node:24-slim
 ENV NODE_ENV=production

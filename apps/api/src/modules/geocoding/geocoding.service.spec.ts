@@ -20,7 +20,7 @@ describe("GeocodingService", () => {
     get: vi.fn((key: string) =>
       key === "NOMINATIM_BASE_URL"
         ? "https://nominatim.test"
-        : "khrumko-pizza-test",
+        : "dino-pizza-test",
     ),
   } as unknown as ConfigService<EnvironmentVariables, true>;
   let service: GeocodingService;
@@ -51,7 +51,7 @@ describe("GeocodingService", () => {
     expect((url as URL).href).toBe(
       "https://nominatim.test/reverse?format=jsonv2&lat=52.2297&lon=21.0122&zoom=18&layer=address&addressdetails=1",
     );
-    expect(init?.headers).toEqual({ "User-Agent": "khrumko-pizza-test" });
+    expect(init?.headers).toEqual({ "User-Agent": "dino-pizza-test" });
   });
 
   it("returns a null address when there is no house number", async () => {

@@ -1,4 +1,4 @@
-import type { OrderItemResponse } from "@khrumko-pizza/types";
+import type { OrderItemResponse } from "@dino-pizza/types";
 import { Expose, Transform } from "class-transformer";
 
 type SerializedOrderItem = {

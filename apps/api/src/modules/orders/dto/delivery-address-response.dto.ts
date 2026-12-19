@@ -1,4 +1,4 @@
-import type { DeliveryAddressResponse } from "@khrumko-pizza/types";
+import type { DeliveryAddressResponse } from "@dino-pizza/types";
 import { Expose } from "class-transformer";
 
 export class DeliveryAddressResponseDto implements DeliveryAddressResponse {

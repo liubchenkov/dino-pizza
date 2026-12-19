@@ -1,4 +1,4 @@
-import type { OrderItemResponse } from "@khrumko-pizza/types";
+import type { OrderItemResponse } from "@dino-pizza/types";
 import Image from "next/image";
 
 import { formatPrice } from "@/shared/lib/formatPrice";

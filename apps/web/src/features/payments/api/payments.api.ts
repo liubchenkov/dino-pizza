@@ -2,7 +2,7 @@ import type {
   OrderPaymentResponse,
   OrderResponse,
   SavedCardResponse,
-} from "@khrumko-pizza/types";
+} from "@dino-pizza/types";
 import type { KyInstance } from "ky";
 
 import { http } from "@/shared/api/http.api";

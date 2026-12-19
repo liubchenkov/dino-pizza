@@ -1,4 +1,4 @@
-import type { ProductDetailsResponse } from "@khrumko-pizza/types";
+import type { ProductDetailsResponse } from "@dino-pizza/types";
 import { Expose, Type } from "class-transformer";
 
 import { ProductResponseDto } from "./product-response.dto.js";

@@ -1,5 +1,5 @@
 {
-  "name": "@khrumko-pizza/api",
+  "name": "@dino-pizza/api",
   "version": "0.0.1",
   "private": true,
   "license": "UNLICENSED",
@@ -23,7 +23,7 @@
     "db:seed": "mikro-orm seeder:run"
   },
   "dependencies": {
-    "@khrumko-pizza/types": "workspace:*",
+    "@dino-pizza/types": "workspace:*",
     "@mikro-orm/core": "^7.2.7",
     "@mikro-orm/decorators": "^7.2.7",
     "@mikro-orm/migrations": "^7.2.7",

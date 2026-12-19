@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Khrumko Pizza",
-  description: "Khrumko Pizza",
+  title: "Dino Pizza",
+  description: "Dino Pizza",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

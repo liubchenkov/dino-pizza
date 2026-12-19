@@ -1,9 +1,9 @@
-# Khrumko Pizza
+# Dino Pizza
 
 pnpm monorepo: `apps/web` (Next.js 16) and `apps/api` (NestJS 12, MikroORM 7, PostgreSQL).
 Each app has its own `CLAUDE.md`: follow it for every change in that app.
 
-- `apps/api/CLAUDE.md` → `apps/api/docs/architecture.md`
+- `apps/api/CLAUDE.md` → the `nestjs-*` skills in `apps/api/.claude/skills`
 - `apps/web/CLAUDE.md` → the `coding` skill (architecture, features, naming)
 - Contracts shared between web and api go to `packages/types`.
 
@@ -13,20 +13,20 @@ Each app has its own `CLAUDE.md`: follow it for every change in that app.
 | ------- | ---------------------------------------------------------------------------------------------------------- |
 | Web     | Next.js 16 (App Router), React 19, TanStack Query, ky, react-hook-form + zod, Tailwind 4, shadcn (Base UI) |
 | API     | NestJS 12 (ESM, Express), MikroORM 7, PostgreSQL 18, JWT + refresh tokens, argon2, class-validator         |
-| Shared  | `@khrumko-pizza/types` (`packages/types`): type-only package, `workspace:*`                                |
+| Shared  | `@dino-pizza/types` (`packages/types`): type-only package, `workspace:*`                                   |
 | Tests   | Vitest (both apps), supertest for api e2e                                                                  |
 | Tooling | TypeScript, oxlint, oxfmt, madge (`.madgerc`)                                                              |
 
 ## Requirements
 
-- Node >= 24 (`.nvmrc`), pnpm >= 11 (`packageManager: pnpm@11.5.2`).
+- Node >= 24, pnpm >= 11 (`packageManager: pnpm@11.5.2`).
 - Docker for Postgres: `docker compose up -d`.
 
 ## Structure
 
 ```
-apps/web        Next.js frontend (@khrumko-pizza/web)
-apps/api        NestJS backend (@khrumko-pizza/api)
+apps/web        Next.js frontend (@dino-pizza/web)
+apps/api        NestJS backend (@dino-pizza/api)
 packages/types  shared web ↔ api contracts
 docs/plans      design plans for larger features
 ```
@@ -45,7 +45,7 @@ Root (run from the repo root):
 | `pnpm test`                         | unit tests in both apps     |
 | `pnpm format` / `pnpm format:check` | oxfmt write / check         |
 
-API only (`pnpm --filter @khrumko-pizza/api <script>`):
+API only (`pnpm --filter @dino-pizza/api <script>`):
 
 | Script                                  | What it does                       |
 | --------------------------------------- | ---------------------------------- |
@@ -59,7 +59,6 @@ Migration and seed scripts change the database: ask before running them (see bel
 ## Working with me
 
 - Reply in English. Switch to Russian only for a reply I explicitly ask to be in Russian, then go back to English.
-- I am learning: explain **why** and point to the theory, not only the code.
 - By default I write the code; you explain the task and review. Write code yourself when I ask ("сделай", "напиши", "закрой сам").
 - Do exactly what was asked. A new request is not consent to something proposed earlier. If the scope is unclear, ask.
 - Check tests with mutations: temporarily break the code (from a copy of the file), run the tests, restore.
@@ -73,6 +72,8 @@ Migration and seed scripts change the database: ask before running them (see bel
 
 - No comments in code (including JSDoc) unless I ask for a specific one.
 - Explanations for me go in the chat, not in comments.
+- The urge to write a comment is a signal: stop and ask why the code needs it. It may be a workaround. Fix the cause first: a clearer name, a smaller function, a stricter type, a test or a different design.
+- If the cause cannot be fixed (a library bug, an external constraint), tell me in the chat and let me decide. Do not leave a silent workaround.
 
 ## Ports
 
@@ -90,9 +91,8 @@ Run `pnpm format` after changes; `pnpm format:check` must pass before a task is 
 ### Response style
 
 - Keep all responses short and concise by default.
-- After every code change, briefly summarize what was changed (1–3 sentences).
-- Do not provide lengthy explanations, background theory, or step-by-step instructions unless I explicitly ask.
+- After every change, list all changed files, one line each: a clickable markdown link to the file (`[name.ts](path/from/repo/root/name.ts)`) and what changed in it. Include created and deleted files; a deleted file gets its path without a link.
+- No theory, background or step-by-step instructions unless I explicitly ask.
 - If I ask "why", "explain", or "how does it work", explain only the specific topic I asked about.
-- Provide detailed explanations, examples, and step-by-step walkthroughs only when explicitly requested.
 - Prefer direct answers over unnecessary introductions, summaries, and repetition.
 - Do not repeat information I already know or that was covered earlier unless relevant.

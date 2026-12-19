@@ -23,7 +23,7 @@ export function RegisterForm() {
   return (
     <AuthCard
       title="Регистрация"
-      description="Создайте аккаунт Khrumko Pizza"
+      description="Создайте аккаунт Dino Pizza"
       footer={
         <>
           Уже есть аккаунт? <AuthLink href={ROUTES.login}>Войти</AuthLink>

@@ -1,11 +1,11 @@
 {
-  "name": "khrumko-pizza",
+  "name": "dino-pizza",
   "version": "0.0.0",
   "private": true,
   "scripts": {
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
-    "dev:web": "pnpm --filter @khrumko-pizza/web dev",
-    "dev:api": "pnpm --filter @khrumko-pizza/api dev",
+    "dev:web": "pnpm --filter @dino-pizza/web dev",
+    "dev:api": "pnpm --filter @dino-pizza/api dev",
     "build": "pnpm --recursive --filter \"./apps/*\" build",
     "lint": "pnpm --recursive --filter \"./apps/*\" lint",
     "typecheck": "pnpm --recursive --filter \"./apps/*\" typecheck",

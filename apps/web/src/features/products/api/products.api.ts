@@ -1,7 +1,7 @@
 import type {
   ProductDetailsResponse,
   ProductResponse,
-} from "@khrumko-pizza/types";
+} from "@dino-pizza/types";
 import type { KyInstance } from "ky";
 
 import { http } from "@/shared/api/http.api";

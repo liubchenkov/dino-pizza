@@ -1,4 +1,4 @@
-import type { OrderStatus } from "@khrumko-pizza/types";
+import type { OrderStatus } from "@dino-pizza/types";
 
 export const ORDER_STATUSES = [
   "pending_payment",

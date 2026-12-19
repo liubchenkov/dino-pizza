@@ -2,7 +2,7 @@
 
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
-import type { SavedCardResponse } from "@khrumko-pizza/types";
+import type { SavedCardResponse } from "@dino-pizza/types";
 import { Check, CreditCard } from "lucide-react";
 
 import { Text } from "@/shared/ui/text";

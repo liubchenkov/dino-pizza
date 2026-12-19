@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { RegisterForm } from "@/features/auth";
 
 export const metadata: Metadata = {
-  title: "Регистрация — Khrumko Pizza",
+  title: "Регистрация — Dino Pizza",
 };
 
 export default function RegisterPage() {

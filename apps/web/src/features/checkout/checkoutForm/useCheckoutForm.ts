@@ -1,6 +1,6 @@
 "use client";
 
-import type { SavedAddressResponse } from "@khrumko-pizza/types";
+import type { SavedAddressResponse } from "@dino-pizza/types";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useLayoutEffect } from "react";

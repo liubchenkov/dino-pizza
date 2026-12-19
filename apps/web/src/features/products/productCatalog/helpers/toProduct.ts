@@ -1,4 +1,4 @@
-import type { ProductResponse } from "@khrumko-pizza/types";
+import type { ProductResponse } from "@dino-pizza/types";
 
 import type { Product } from "../productCatalog.types";
 

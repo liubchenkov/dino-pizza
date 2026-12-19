@@ -1,4 +1,4 @@
-import type { UserResponse } from "@khrumko-pizza/types";
+import type { UserResponse } from "@dino-pizza/types";
 import { Expose, Type } from "class-transformer";
 
 import { SavedAddressResponseDto } from "./saved-address-response.dto.js";

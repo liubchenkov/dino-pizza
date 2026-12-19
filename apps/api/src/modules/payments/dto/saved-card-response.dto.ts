@@ -1,4 +1,4 @@
-import type { SavedCardResponse } from "@khrumko-pizza/types";
+import type { SavedCardResponse } from "@dino-pizza/types";
 import { Expose } from "class-transformer";
 
 export class SavedCardResponseDto implements SavedCardResponse {

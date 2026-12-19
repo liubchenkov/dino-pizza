@@ -1,4 +1,4 @@
-import type { AddCartItemRequest } from "@khrumko-pizza/types";
+import type { AddCartItemRequest } from "@dino-pizza/types";
 import { IsUUID } from "class-validator";
 
 export class AddCartItemDto implements AddCartItemRequest {

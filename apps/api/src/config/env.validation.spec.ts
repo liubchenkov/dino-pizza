@@ -9,7 +9,7 @@ const requiredEnv = {
   JWT_SECRET: "unit-test-secret-that-is-at-least-32-chars",
   STRIPE_SECRET_KEY: TEST_KEY,
   STRIPE_WEBHOOK_SECRET: "whsec_example",
-  NOMINATIM_USER_AGENT: "khrumko-pizza-unit",
+  NOMINATIM_USER_AGENT: "dino-pizza-unit",
 };
 
 function getValidationMessage(config: Record<string, unknown>): string {

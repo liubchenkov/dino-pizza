@@ -1,7 +1,7 @@
 import type {
   GeocodedAddressResponse,
   ReverseGeocodeResponse,
-} from "@khrumko-pizza/types";
+} from "@dino-pizza/types";
 import { Expose, Type } from "class-transformer";
 
 export class GeocodedAddressResponseDto implements GeocodedAddressResponse {

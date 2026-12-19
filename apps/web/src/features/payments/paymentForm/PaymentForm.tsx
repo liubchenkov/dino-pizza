@@ -1,6 +1,6 @@
 "use client";
 
-import type { OrderPaymentResponse } from "@khrumko-pizza/types";
+import type { OrderPaymentResponse } from "@dino-pizza/types";
 import type { ReactNode } from "react";
 
 import { Heading } from "@/shared/ui/heading";

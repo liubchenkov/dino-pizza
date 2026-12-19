@@ -1,4 +1,4 @@
-import type { RegisterRequest } from "@khrumko-pizza/types";
+import type { RegisterRequest } from "@dino-pizza/types";
 import {
   IsEmail,
   IsNotEmpty,

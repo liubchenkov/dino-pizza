@@ -1,4 +1,4 @@
-import type { OrderResponse, OrderStatus } from "@khrumko-pizza/types";
+import type { OrderResponse, OrderStatus } from "@dino-pizza/types";
 import { describe, expect, it } from "vitest";
 
 import { isActiveOrder } from "./isActiveOrder";

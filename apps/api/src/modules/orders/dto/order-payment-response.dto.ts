@@ -1,4 +1,4 @@
-import type { OrderPaymentResponse } from "@khrumko-pizza/types";
+import type { OrderPaymentResponse } from "@dino-pizza/types";
 import { Expose } from "class-transformer";
 
 export class OrderPaymentResponseDto implements OrderPaymentResponse {

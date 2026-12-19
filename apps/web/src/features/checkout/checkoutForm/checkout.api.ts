@@ -1,7 +1,4 @@
-import type {
-  PlaceOrderRequest,
-  PlaceOrderResponse,
-} from "@khrumko-pizza/types";
+import type { PlaceOrderRequest, PlaceOrderResponse } from "@dino-pizza/types";
 import type { KyInstance } from "ky";
 
 import { http } from "@/shared/api/http.api";

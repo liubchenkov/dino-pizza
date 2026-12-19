@@ -1,4 +1,4 @@
-import type { PlaceOrderResponse } from "@khrumko-pizza/types";
+import type { PlaceOrderResponse } from "@dino-pizza/types";
 import { Expose } from "class-transformer";
 
 export class PlaceOrderResponseDto implements PlaceOrderResponse {

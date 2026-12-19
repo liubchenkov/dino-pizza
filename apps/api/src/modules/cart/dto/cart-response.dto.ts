@@ -1,4 +1,4 @@
-import type { CartResponse } from "@khrumko-pizza/types";
+import type { CartResponse } from "@dino-pizza/types";
 import { Expose, Type } from "class-transformer";
 
 import { CartItemResponseDto } from "./cart-item-response.dto.js";

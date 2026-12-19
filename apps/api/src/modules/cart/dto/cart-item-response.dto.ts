@@ -1,4 +1,4 @@
-import type { CartItemResponse } from "@khrumko-pizza/types";
+import type { CartItemResponse } from "@dino-pizza/types";
 import { Expose, Transform } from "class-transformer";
 
 type SerializedCartItem = {

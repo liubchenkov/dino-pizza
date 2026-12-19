@@ -1,7 +1,7 @@
 import type {
   DeliveryAddressRequest,
   PlaceOrderRequest,
-} from "@khrumko-pizza/types";
+} from "@dino-pizza/types";
 import { Type } from "class-transformer";
 import {
   IsBoolean,

@@ -1,4 +1,4 @@
-import type { OrderResponse } from "@khrumko-pizza/types";
+import type { OrderResponse } from "@dino-pizza/types";
 import type { Route } from "next";
 import Link from "next/link";
 

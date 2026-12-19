@@ -1,4 +1,4 @@
-import type { OrderResponse, OrderStatus } from "@khrumko-pizza/types";
+import type { OrderResponse, OrderStatus } from "@dino-pizza/types";
 import { Expose, Transform, Type } from "class-transformer";
 
 import { DeliveryAddressResponseDto } from "./delivery-address-response.dto.js";

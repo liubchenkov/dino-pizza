@@ -1,4 +1,4 @@
-import type { ProductVariantResponse } from "@khrumko-pizza/types";
+import type { ProductVariantResponse } from "@dino-pizza/types";
 import { Expose } from "class-transformer";
 
 export class ProductVariantResponseDto implements ProductVariantResponse {

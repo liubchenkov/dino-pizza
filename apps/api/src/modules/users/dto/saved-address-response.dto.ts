@@ -1,4 +1,4 @@
-import type { SavedAddressResponse } from "@khrumko-pizza/types";
+import type { SavedAddressResponse } from "@dino-pizza/types";
 import { Expose } from "class-transformer";
 
 export class SavedAddressResponseDto implements SavedAddressResponse {

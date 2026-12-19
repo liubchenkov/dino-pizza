@@ -1,4 +1,4 @@
-import type { UpdateProfileRequest } from "@khrumko-pizza/types";
+import type { UpdateProfileRequest } from "@dino-pizza/types";
 import {
   IsEmail,
   IsNotEmpty,

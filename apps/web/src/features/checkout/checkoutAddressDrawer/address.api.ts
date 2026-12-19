@@ -1,7 +1,4 @@
-import type {
-  ReverseGeocodeResponse,
-  UserResponse,
-} from "@khrumko-pizza/types";
+import type { ReverseGeocodeResponse, UserResponse } from "@dino-pizza/types";
 import type { KyInstance } from "ky";
 
 import { http } from "@/shared/api/http.api";

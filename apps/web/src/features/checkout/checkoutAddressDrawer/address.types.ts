@@ -2,7 +2,7 @@ export type {
   GeocodedAddressResponse as GeocodedAddress,
   SaveAddressRequest,
   SavedAddressResponse as SavedAddress,
-} from "@khrumko-pizza/types";
+} from "@dino-pizza/types";
 
 export type MapPoint = {
   latitude: number;

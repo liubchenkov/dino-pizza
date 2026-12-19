@@ -16,7 +16,7 @@ export function LoginForm() {
   return (
     <AuthCard
       title="Вход"
-      description="Войдите в аккаунт Khrumko Pizza"
+      description="Войдите в аккаунт Dino Pizza"
       footer={
         <>
           Нет аккаунта?{" "}

@@ -1,4 +1,4 @@
-import type { OrderResponse } from "@khrumko-pizza/types";
+import type { OrderResponse } from "@dino-pizza/types";
 import type { KyInstance } from "ky";
 
 import { http } from "@/shared/api/http.api";

@@ -1,4 +1,4 @@
-import type { SaveAddressRequest } from "@khrumko-pizza/types";
+import type { SaveAddressRequest } from "@dino-pizza/types";
 import {
   IsLatitude,
   IsLongitude,
