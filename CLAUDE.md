@@ -64,7 +64,7 @@ Migration and seed scripts change the database: ask before running them (see bel
 - Check tests with mutations: temporarily break the code (from a copy of the file), run the tests, restore.
 - Check library patterns against the official documentation.
 - Names must be unambiguous.
-- I make commits myself: suggest a short commit message (Conventional Commits, scope `api` / `web`).
+- Commit or push only when I ask; otherwise suggest a short commit message. Use Conventional Commits, scope `api` / `web`.
 - Never read or print `.env` files. Ask before creating or applying migrations. Never add anything to a module's `exports` without my consent.
 - Python does not work on this machine: use `node` for scripts.
 
