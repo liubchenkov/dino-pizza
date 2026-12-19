@@ -5,7 +5,6 @@ import { formatPrice } from "@/shared/lib/formatPrice";
 import { buttonVariants } from "@/shared/ui/button";
 import { Heading } from "@/shared/ui/heading";
 
-import mockPizza from "../assets/mock-pizza.png";
 import type { Product } from "../productCatalog.types";
 
 type ProductCardProps = {
