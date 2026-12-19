@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ComponentProps } from "react";
+import { type ComponentProps, Suspense } from "react";
 
 import { cn } from "@/shared/lib/cn";
 
@@ -36,21 +36,37 @@ function isCurrentPath(pathname: string, href: string): boolean {
 
 type NavLinkProps = ComponentProps<typeof Link>;
 
-function NavLink({ className, children, href, ...props }: NavLinkProps) {
-  const pathname = usePathname();
-  const isActive = typeof href === "string" && isCurrentPath(pathname, href);
-
+function NavLinkBase({ className, children, ...props }: NavLinkProps) {
   return (
     <Link
       data-slot="nav-link"
-      href={href}
-      aria-current={isActive ? "page" : undefined}
       className={cn(navItemClassName, className)}
       {...props}
     >
       {children}
       <NavUnderline />
     </Link>
+  );
+}
+
+function CurrentNavLink({ href, ...props }: NavLinkProps) {
+  const pathname = usePathname();
+  const isActive = typeof href === "string" && isCurrentPath(pathname, href);
+
+  return (
+    <NavLinkBase
+      href={href}
+      aria-current={isActive ? "page" : undefined}
+      {...props}
+    />
+  );
+}
+
+function NavLink(props: NavLinkProps) {
+  return (
+    <Suspense fallback={<NavLinkBase {...props} />}>
+      <CurrentNavLink {...props} />
+    </Suspense>
   );
 }
 
