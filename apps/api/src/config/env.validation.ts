@@ -62,7 +62,7 @@ export class EnvironmentVariables {
   @Max(90)
   REFRESH_TTL_DAYS: number = 30;
 
-  @Matches(/^sk_test_/)
+  @Matches(/^sk_(test|live)_/)
   STRIPE_SECRET_KEY: string;
 
   @Matches(/^whsec_/)
@@ -89,6 +89,15 @@ export function validateEnv(
 
   if (errors.length > 0) {
     throw new Error(`Invalid environment: ${errors.toString()}`);
+  }
+
+  if (
+    env.STRIPE_SECRET_KEY.startsWith("sk_live_") &&
+    env.NODE_ENV !== NodeEnv.Production
+  ) {
+    throw new Error(
+      "Invalid environment: a live STRIPE_SECRET_KEY requires NODE_ENV=production",
+    );
   }
 
   return env;
