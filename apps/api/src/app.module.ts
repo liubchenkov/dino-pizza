@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
+import { TerminusModule } from "@nestjs/terminus";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
 
@@ -9,6 +10,7 @@ import {
   validateEnv,
 } from "@/config/env.validation.js";
 import { createLoggerParams } from "@/config/logger.config.js";
+import { DatabaseHealthIndicator } from "@/database/database.health.js";
 import { DatabaseModule } from "@/database/database.module.js";
 import { AuthModule } from "@/modules/auth/auth.module.js";
 import { CartModule } from "@/modules/cart/cart.module.js";
@@ -37,6 +39,7 @@ import { AppService } from "./app.service.js";
       }),
     }),
     DatabaseModule,
+    TerminusModule,
     UsersModule,
     AuthModule,
     ProductsModule,
@@ -46,6 +49,6 @@ import { AppService } from "./app.service.js";
     GeocodingModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, DatabaseHealthIndicator],
 })
 export class AppModule {}

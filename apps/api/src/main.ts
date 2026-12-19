@@ -25,6 +25,8 @@ async function bootstrap() {
     config.getOrThrow("TRUST_PROXY_HOPS", { infer: true }),
   );
 
+  app.enableShutdownHooks();
+
   await app.listen(config.getOrThrow("PORT", { infer: true }));
 }
 await bootstrap();

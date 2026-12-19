@@ -12,7 +12,7 @@ import { type EnvironmentVariables, NodeEnv } from "./env.validation.js";
 const SERVICE_NAME = "khrumko-pizza-api";
 const REQUEST_ID_HEADER = "x-request-id";
 const REQUEST_ID_PATTERN = /^[\w-]{1,128}$/;
-const IGNORED_PATHS = new Set(["/api/health"]);
+const IGNORED_PATHS = new Set(["/api/health", "/api/ready"]);
 
 function resolveRequestId(req: Request, res: Response): string {
   const incoming = req.headers[REQUEST_ID_HEADER];
