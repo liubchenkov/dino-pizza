@@ -58,7 +58,7 @@ Migration and seed scripts change the database: ask before running them (see bel
 
 ## Working with me
 
-- Reply in English. Switch to Russian only for a reply I explicitly ask to be in Russian, then go back to English.
+- Reply in Russian. Switch to English only when I explicitly ask. Documents, code, names and commits stay in English.
 - By default I write the code; you explain the task and review. Write code yourself when I ask ("сделай", "напиши", "закрой сам").
 - Do exactly what was asked. A new request is not consent to something proposed earlier. If the scope is unclear, ask.
 - Check tests with mutations: temporarily break the code (from a copy of the file), run the tests, restore.
