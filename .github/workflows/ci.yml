@@ -55,3 +55,45 @@ jobs:
       - run: pnpm --filter @dino-pizza/api test:e2e
         env:
           TEST_DATABASE_URL: postgresql://app:app@localhost:5432/app_test
+
+  notify:
+    needs: [checks, e2e]
+    if: >-
+      !cancelled() &&
+      (contains(needs.*.result, 'failure') ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Telegram message
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$CHECKS_RESULT" = success ] && [ "$E2E_RESULT" = success ]; then
+            status="✅ CI passed"
+          else
+            status="❌ CI failed"
+          fi
+
+          if [ -n "$PR_NUMBER" ]; then
+            subject="PR #$PR_NUMBER · $PR_TITLE"
+          else
+            subject="${COMMIT_MESSAGE%%$'\n'*}"
+          fi
+
+          text=$(printf '%s · %s\n%s\nchecks: %s · e2e: %s\n%s' \
+            "$status" "$BRANCH" "$subject" "$CHECKS_RESULT" "$E2E_RESULT" "$RUN_URL")
+
+          curl --silent --show-error --fail-with-body \
+            "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+            --data-urlencode "text=$text" \
+            --data-urlencode 'link_preview_options={"is_disabled":true}' \
+            > /dev/null
