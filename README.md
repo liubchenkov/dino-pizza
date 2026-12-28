@@ -32,7 +32,6 @@ pnpm --filter @dino-pizza/api db:migration:create       # создать миг�
 pnpm --filter @dino-pizza/api db:migration:up           # применить миграции
 ```
 
-Next (rewrites в `next.config.ts`) проксирует запросы `/api/*` на Nest, поэтому CORS не нужен.
 
 ## Документация для разработки
 
