@@ -10,11 +10,16 @@
     "lint": "pnpm --recursive --filter \"./apps/*\" lint",
     "typecheck": "pnpm --recursive --filter \"./apps/*\" typecheck",
     "test": "pnpm --recursive --filter \"./apps/*\" --if-present test",
+    "design": "core-design ui design --open",
+    "design:generate": "node scripts/design/generate.mts",
+    "design:compare": "node scripts/design/compare.mts",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
   },
   "devDependencies": {
-    "oxfmt": "^0.79.0"
+    "@siberiacancode/design": "^1.3.0",
+    "oxfmt": "^0.79.0",
+    "playwright-core": "^1.66.1"
   },
   "engines": {
     "node": ">=24",

@@ -8,6 +8,9 @@ build
 coverage
 *.tsbuildinfo
 
+# Figma export
+/design/
+
 # Env
 .env
 .env.*
