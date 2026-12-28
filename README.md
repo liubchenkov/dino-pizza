@@ -32,7 +32,6 @@ pnpm --filter @dino-pizza/api db:migration:create       # создать миг�
 pnpm --filter @dino-pizza/api db:migration:up           # применить миграции
 ```
 
-
 ## Документация для разработки
 
 - [CLAUDE.md](CLAUDE.md): как работать в репозитории
