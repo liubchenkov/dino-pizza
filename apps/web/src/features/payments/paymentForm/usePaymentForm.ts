@@ -12,8 +12,14 @@ interface UsePaymentFormParams {
 
 export function usePaymentForm({ orderId }: UsePaymentFormParams) {
   const orderQuery = useQuery(PAYMENT_QUERIES.order(orderId));
-  const isOrderPaid = orderQuery.data?.status === "paid";
-  const isOrderAwaitingPayment = orderQuery.isSuccess && !isOrderPaid;
+  const status = orderQuery.data?.status;
+  const isOrderAwaitingPayment =
+    status === "pending_payment" || status === "payment_failed";
+  const isOrderPaid =
+    status === "paid" ||
+    status === "preparing" ||
+    status === "delivering" ||
+    status === "delivered";
   const orderPaymentQuery = useQuery({
     ...PAYMENT_QUERIES.orderPayment(orderId),
     enabled: isOrderAwaitingPayment,
@@ -21,7 +27,7 @@ export function usePaymentForm({ orderId }: UsePaymentFormParams) {
   const clientSecret = orderPaymentQuery.data?.clientSecret ?? "";
   const paymentIntentStatusQuery = useQuery({
     ...PAYMENT_QUERIES.paymentIntentStatus(orderId, clientSecret),
-    enabled: clientSecret !== "",
+    enabled: isOrderAwaitingPayment && clientSecret !== "",
   });
 
   const orderErrorStatus = getHttpStatus(orderQuery.error);
@@ -35,6 +41,7 @@ export function usePaymentForm({ orderId }: UsePaymentFormParams) {
 
   return {
     state: {
+      order: orderQuery.data,
       orderPayment: orderPaymentQuery.data,
       isLoading:
         orderQuery.isPending ||
@@ -43,6 +50,10 @@ export function usePaymentForm({ orderId }: UsePaymentFormParams) {
       isNotFound: orderErrorStatus === 404 || loadErrorStatus === 404,
       isLoadFailed:
         orderQuery.isError || (orderPaymentQuery.isError && !isAlreadyPaid),
+      isCancelled:
+        status === "cancelled" ||
+        loadErrorStatus === 410 ||
+        paymentIntentStatusQuery.data === "canceled",
       isPaid: isAlreadyPaid,
     },
   };

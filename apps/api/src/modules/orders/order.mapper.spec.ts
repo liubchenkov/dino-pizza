@@ -39,10 +39,6 @@ describe("OrderMapper", () => {
       name: "Margherita",
       description: "",
       img: "https://cdn.example.com/margherita.png",
-      calories: 0,
-      protein: "",
-      totalFat: "",
-      carbohydrates: "",
       sodium: "",
     });
     const variant = em.create(ProductVariant, {
@@ -51,6 +47,10 @@ describe("OrderMapper", () => {
       crust: "crust_thin",
       price: 1999,
       volume: 0,
+      img: "https://cdn.example.com/variant.png",
+      weight: 310,
+      calories: 250,
+      carbohydrates: 30,
     });
 
     return em.create(Order, {

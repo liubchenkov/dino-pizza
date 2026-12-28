@@ -17,6 +17,7 @@ export interface ProductVariantResponse {
   size: string;
   crust: string | null;
   price: number;
+  img: string;
 }
 
 /** GET /api/products/:id: a menu item with its size and crust variants. */

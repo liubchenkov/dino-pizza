@@ -1,6 +1,6 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
+import { CircleNotchIcon } from "@phosphor-icons/react/ssr";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Loader2Icon } from "lucide-react";
 
 import { cn } from "@/shared/lib/cn";
 
@@ -10,7 +10,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
-        soft: "bg-orange-50 text-orange-700 hover:bg-orange-100 dark:bg-orange-500/15 dark:text-orange-300 dark:hover:bg-orange-500/25",
+        soft: "bg-primary-soft text-primary-soft-foreground hover:bg-[color-mix(in_oklch,var(--primary-soft),var(--primary)_10%)]",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
@@ -67,7 +67,11 @@ function Button({
       {...props}
     >
       {pending && (
-        <Loader2Icon data-icon="inline-start" className="animate-spin" />
+        <CircleNotchIcon
+          weight="bold"
+          data-icon="inline-start"
+          className="animate-spin"
+        />
       )}
       {children}
     </ButtonPrimitive>

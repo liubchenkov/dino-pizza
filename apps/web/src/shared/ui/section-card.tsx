@@ -17,7 +17,7 @@ export function SectionCard({
   children,
 }: SectionCardProps) {
   return (
-    <section className="flex flex-col gap-6 rounded-3xl bg-secondary p-6">
+    <section className="flex flex-col gap-6 rounded-3xl bg-secondary p-6 dark:bg-card">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <Heading

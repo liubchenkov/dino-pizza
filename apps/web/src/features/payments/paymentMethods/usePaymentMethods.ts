@@ -9,7 +9,7 @@ import { PAYMENT_QUERIES } from "../api/payments.queries";
 import { CONFIRM_PAYMENT_MUTATION_KEY } from "../constants/payments.constants";
 import { useConfirmCardPayment } from "./hooks/useConfirmCardPayment";
 import { useConfirmWalletPayment } from "./hooks/useConfirmWalletPayment";
-import type { CardFieldChangeEvent, CardSource } from "./paymentMethods.types";
+import type { CardFieldChangeEvent } from "./paymentMethods.types";
 
 type CardFieldType = CardFieldChangeEvent["elementType"];
 
@@ -32,15 +32,12 @@ export function usePaymentMethods({
   >({});
   const savedCardsQuery = useQuery(PAYMENT_QUERIES.savedCards());
   const savedCards = savedCardsQuery.data ?? [];
-  const hasSavedCards = savedCards.length > 0;
-  const [selectedCardSource, setSelectedCardSource] =
-    useState<CardSource | null>(null);
-  const [selectedSavedCardId, setSelectedSavedCardId] = useState<string | null>(
-    null,
-  );
-  const cardSource: CardSource =
-    selectedCardSource ?? (hasSavedCards ? "saved" : "new");
-  const savedCardId = selectedSavedCardId ?? savedCards[0]?.id;
+  const [selectedCard, setSelectedCard] = useState<string | null>(null);
+  const savedCardId =
+    selectedCard === null
+      ? savedCards[0]?.id
+      : savedCards.find((card) => card.id === selectedCard)?.id;
+  const isNewCard = savedCardId === undefined;
   const [isSaveCardChecked, setIsSaveCardChecked] = useState(false);
 
   const confirmWalletPaymentMutation = useConfirmWalletPayment({
@@ -57,12 +54,11 @@ export function usePaymentMethods({
   const isCardComplete = Object.values(completeFields).every(Boolean);
   const cardFieldError =
     fieldErrors.cardNumber ?? fieldErrors.cardExpiry ?? fieldErrors.cardCvc;
-  const isPaymentMethodReady =
-    cardSource === "saved" ? savedCardId !== undefined : isCardComplete;
+  const isPaymentMethodReady = !isNewCard || isCardComplete;
   const canSubmit = stripe !== null && isPaymentMethodReady && !isSubmitting;
 
   const onWalletReady = (event: StripeExpressCheckoutElementReadyEvent) => {
-    setIsWalletAvailable(event.availablePaymentMethods !== undefined);
+    setIsWalletAvailable(Boolean(event.availablePaymentMethods));
   };
 
   const onCardFieldChange = (event: CardFieldChangeEvent) => {
@@ -83,7 +79,7 @@ export function usePaymentMethods({
     }
 
     confirmCardPaymentMutation.mutate({
-      cardSource,
+      cardSource: isNewCard ? "new" : "saved",
       savedCardId,
       isSaveCardChecked,
     });
@@ -98,25 +94,18 @@ export function usePaymentMethods({
       canSubmit,
       cardFieldError,
       confirmError: confirmCardPaymentMutation.error?.message,
-      isCardSourceLocked: isSubmitting || savedCardsQuery.isPending,
-      hasSavedCards,
+      isLoadingCards: savedCardsQuery.isPending,
       savedCards,
-      cardSource,
-      savedCardId,
-      isSavedCardsShown:
-        !savedCardsQuery.isPending &&
-        cardSource === "saved" &&
-        savedCardId !== undefined,
+      cardValue: savedCardId ?? "new",
       isSaveCardChecked,
-      isCardFieldsShown: !savedCardsQuery.isPending && cardSource === "new",
+      isCardFieldsShown: !savedCardsQuery.isPending && isNewCard,
     },
     functions: {
       onWalletReady,
       onWalletConfirm: confirmWalletPaymentMutation.mutate,
       onSubmit,
       onCardFieldChange,
-      onCardSourceChange: setSelectedCardSource,
-      onSavedCardChange: setSelectedSavedCardId,
+      onCardChange: setSelectedCard,
       onSaveCardChange: setIsSaveCardChecked,
     },
   };

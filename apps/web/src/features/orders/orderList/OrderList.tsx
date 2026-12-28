@@ -1,95 +1,67 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
 
-import { Button } from "@/shared/ui/button";
+import { ROUTES } from "@/shared/config/routes.config";
+import { Button, buttonVariants } from "@/shared/ui/button";
 import { Heading } from "@/shared/ui/heading";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { Text } from "@/shared/ui/text";
 
-import { OrderListCards } from "./components/OrderListCards";
-import { type OrderListTab, useOrderList } from "./useOrderList";
-
-const TAB_TRIGGER_CLASS_NAME =
-  "h-full rounded-full px-3 py-2 text-lg leading-6.5 font-bold text-foreground data-active:shadow-[0_1px_3px_0_rgba(0,0,0,0.1),0_1px_2px_-1px_rgba(0,0,0,0.1)]";
+import { OrderGroup } from "./components/OrderGroup";
+import { useOrderList } from "./useOrderList";
 
 export function OrderList() {
   const { state, functions } = useOrderList();
+  const hasActive = state.active.length > 0;
 
   return (
-    <Tabs
-      value={state.tab}
-      onValueChange={(value: OrderListTab) => functions.onTabChange(value)}
-      className="gap-6"
-    >
-      <div className="flex items-center gap-2.5">
-        <Heading
-          as="h1"
-          size={2}
-          weight="bold"
-          className="flex-1 text-[32px] leading-10 tracking-normal"
-        >
-          Мои заказы
-        </Heading>
-
-        <div className="flex items-center gap-6">
-          <Button
-            size="icon"
-            variant="secondary"
-            aria-label="Предыдущие заказы"
-            disabled={!state.canScrollPrev}
-            onClick={functions.scrollPrev}
-            className="[&_svg:not([class*='size-'])]:size-5"
-          >
-            <ChevronLeft />
-          </Button>
-          <Button
-            size="icon"
-            variant="secondary"
-            aria-label="Следующие заказы"
-            disabled={!state.canScrollNext}
-            onClick={functions.scrollNext}
-            className="[&_svg:not([class*='size-'])]:size-5"
-          >
-            <ChevronRight />
+    <div className="mx-auto w-full max-w-[880px]">
+      <Heading
+        as="h1"
+        size={2}
+        weight="bold"
+        className="mb-6 text-[32px] leading-10 tracking-normal"
+      >
+        Мои заказы
+      </Heading>
+      {state.loading ? (
+        <Text role="status" className="text-muted-foreground">
+          Загружаем заказы…
+        </Text>
+      ) : state.error ? (
+        <div role="alert" className="flex flex-wrap items-center gap-4">
+          Не удалось загрузить заказы
+          <Button variant="secondary" onClick={functions.retry}>
+            Повторить
           </Button>
         </div>
-      </div>
-
-      <TabsList className="h-12.5! w-82 rounded-full p-1">
-        <TabsTrigger value="active" className={TAB_TRIGGER_CLASS_NAME}>
-          Активные
-        </TabsTrigger>
-        <TabsTrigger value="history" className={TAB_TRIGGER_CLASS_NAME}>
-          История
-        </TabsTrigger>
-      </TabsList>
-
-      {state.loading && (
-        <Text className="text-muted-foreground">Загрузка…</Text>
-      )}
-      {state.error && (
-        <Text className="text-destructive">Не удалось загрузить заказы</Text>
-      )}
-
-      {!state.loading && !state.error && (
+      ) : !hasActive && !state.history.length ? (
+        <div className="flex flex-col items-start gap-5">
+          <Text className="text-muted-foreground">
+            Здесь появятся ваши заказы
+          </Text>
+          <Link href={ROUTES.home} className={buttonVariants()}>
+            Перейти в меню
+          </Link>
+        </div>
+      ) : (
         <>
-          <TabsContent value="active">
-            <OrderListCards
-              orders={state.activeOrders}
-              emptyText="Нет заказов, ожидающих оплаты"
-              scrollerRef={functions.setScroller}
+          {hasActive && (
+            <OrderGroup
+              label="Активные заказы"
+              orders={state.active}
+              defaultOpen
             />
-          </TabsContent>
-          <TabsContent value="history">
-            <OrderListCards
-              orders={state.historyOrders}
-              emptyText="История заказов пуста"
-              scrollerRef={functions.setScroller}
+          )}
+          {state.history.length > 0 && (
+            <OrderGroup
+              label="История заказов"
+              orders={state.history}
+              showHeading={hasActive}
             />
-          </TabsContent>
+          )}
         </>
       )}
-    </Tabs>
+    </div>
   );
 }

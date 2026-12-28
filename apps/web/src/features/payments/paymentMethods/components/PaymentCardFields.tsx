@@ -5,26 +5,19 @@ import {
   CardExpiryElement,
   CardNumberElement,
 } from "@stripe/react-stripe-js";
-import type { StripeElementStyle } from "@stripe/stripe-js";
+import { useTheme } from "next-themes";
 
 import { Text } from "@/shared/ui/text";
 
+import {
+  DARK_CARD_ELEMENT_STYLE,
+  LIGHT_CARD_ELEMENT_STYLE,
+} from "../constants/cardElementStyles";
 import type { CardFieldChangeEvent } from "../paymentMethods.types";
 import { PaymentCardField } from "./PaymentCardField";
 
-const cardElementStyle: StripeElementStyle = {
-  base: {
-    color: "#0b0b0b",
-    fontFamily: "Nunito, ui-sans-serif, system-ui, sans-serif",
-    fontSize: "16px",
-    lineHeight: "20px",
-    "::placeholder": { color: "#a3a3a3" },
-  },
-  invalid: { color: "#e7000b" },
-};
-
 const cardElementClassName =
-  "h-11 rounded-full border border-input bg-background px-4 py-3 shadow-xs transition-colors [&.StripeElement--focus]:border-ring [&.StripeElement--focus]:ring-3 [&.StripeElement--focus]:ring-ring/50 [&.StripeElement--invalid]:border-destructive";
+  "h-11 rounded-xl bg-secondary px-3 py-3 [&.StripeElement--focus]:ring-2 [&.StripeElement--focus]:ring-primary [&.StripeElement--invalid]:ring-2 [&.StripeElement--invalid]:ring-destructive";
 
 type PaymentCardFieldsProps = {
   disabled: boolean;
@@ -37,9 +30,15 @@ export function PaymentCardFields({
   error,
   onFieldChange,
 }: PaymentCardFieldsProps) {
+  const { resolvedTheme } = useTheme();
+  const cardElementStyle =
+    resolvedTheme === "dark"
+      ? DARK_CARD_ELEMENT_STYLE
+      : LIGHT_CARD_ELEMENT_STYLE;
+
   return (
-    <div className="flex flex-col gap-4 rounded-3xl bg-secondary p-6">
-      <PaymentCardField label="Номер карты*">
+    <div className="flex flex-col gap-4">
+      <PaymentCardField label="Номер карты">
         <CardNumberElement
           className={cardElementClassName}
           options={{
@@ -52,19 +51,19 @@ export function PaymentCardFields({
         />
       </PaymentCardField>
 
-      <div className="grid grid-cols-2 gap-6">
-        <PaymentCardField label="Срок*">
+      <div className="grid grid-cols-2 gap-4">
+        <PaymentCardField label="Срок действия">
           <CardExpiryElement
             className={cardElementClassName}
             options={{
               style: cardElementStyle,
-              placeholder: "00/00",
+              placeholder: "ММ/ГГ",
               disabled,
             }}
             onChange={onFieldChange}
           />
         </PaymentCardField>
-        <PaymentCardField label="CVV*">
+        <PaymentCardField label="CVV">
           <CardCvcElement
             className={cardElementClassName}
             options={{ style: cardElementStyle, placeholder: "000", disabled }}

@@ -2,13 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { formatDeliveryAddress } from "@/shared/lib/formatDeliveryAddress";
 import { formatOrderDate } from "@/shared/lib/formatOrderDate";
 import { formatOrderNumber } from "@/shared/lib/formatOrderNumber";
 import { formatPrice } from "@/shared/lib/formatPrice";
 import { getVariantLabel } from "@/shared/lib/getVariantLabel";
 
 import { PAYMENT_QUERIES } from "../api/payments.queries";
-import { formatDeliveryAddress } from "./helpers/formatDeliveryAddress";
 
 interface UsePaymentSuccessParams {
   orderId: string;
@@ -21,6 +21,7 @@ export function usePaymentSuccess({ orderId }: UsePaymentSuccessParams) {
   return {
     state: {
       orderNumber: formatOrderNumber(orderId),
+      status: order?.status,
       isLoading: orderQuery.isPending,
       isLoadFailed: orderQuery.isError,
       order: order && {

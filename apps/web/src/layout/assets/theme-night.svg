@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="88" viewBox="0 0 192 88" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#191850"/>
+      <stop offset=".43" stop-color="#6253C8"/>
+      <stop offset=".72" stop-color="#EC90BB"/>
+    </linearGradient>
+    <g id="tree">
+      <path d="M0 0v-8" stroke="#14133B" stroke-width="2"/>
+      <path fill="#14133B" d="M0-3c-9 0-3-26 0-26s9 26 0 26"/>
+      <path fill="#32327E" d="M0-29C-3-28-9-3 0-3Z"/>
+    </g>
+    <path id="star" fill="#FFF4C7" d="M0-5Q1-1 4 0 1 1 0 5-1 1-4 0-1-1 0-5"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h192v88H0z"/>
+  <circle cx="133" cy="24" r="20" fill="#E8BCFF" opacity=".12"/>
+  <path fill="#FFF6BE" d="M138 10a14 14 0 1 0 9 19 13 13 0 0 1-9-19"/>
+  <use href="#star" x="146" y="18"/>
+  <use href="#star" x="104" y="14"/>
+  <use href="#star" x="48" y="28"/>
+  <use href="#star" x="173" y="9"/>
+  <path stroke="#FFEBC9" stroke-width="2" stroke-linecap="round" d="M25 14h.2M12 30h.2M44 8h.2M60 18h.2M70 31h.2M88 7h.2M104 27h.2M118 10h.2M160 12h.2M156 32h.2M185 22h.2M82 34h.2M57 37h.2"/>
+  <path fill="#CDCCFF" d="m66 24 22-11-21 13q-4 1-1-2"/>
+  <path fill="#6357B1" d="M0 32q23 3 42 17l13-4 19 6 34-19q5-3 10 0l18 11 34-17 22 9v53H0z"/>
+  <path fill="#373A89" d="M0 40q38-2 82 18 42-16 65-10l45-14v54H0z"/>
+  <path fill="#7063CE" d="M0 58q88 11 130-4 35-13 62-7v41H0z"/>
+  <path fill="#444AA9" d="M0 48q32-3 98 18 58 16 94-9v31H0z"/>
+  <path fill="#AEA0F9" d="M95 88c2-12 39-12 39-19 0-5-26-4-10-10-8 5 17 4 17 10 0 8-24 10-26 19"/>
+  <use href="#tree" transform="translate(113 62) scale(.8)"/>
+  <use href="#tree" transform="translate(152 56) scale(1.1)"/>
+  <path fill="#9E89DA" d="M120 59V48l7-7 7 7v11z"/>
+  <path fill="#474599" d="M134 48h12v11h-12z"/>
+  <path fill="#2C205F" d="m117 49 9-10h14l9 10h-16l-6-7-6 7z"/>
+  <path fill="#FFDB72" d="M125 59v-7h4v7zm12-8h4v4h-4z"/>
+  <use href="#tree" transform="translate(34 68) scale(1.2)"/>
+  <use href="#tree" transform="translate(45 71) scale(.85)"/>
+  <path fill="#24225F" d="M0 58q36 2 88 30H0zm125 30q34-18 67-22v22z"/>
+  <path fill="#151436" d="M0 74q8-11 20-1 16-2 20 15H0zm146 14q6-13 19-9 7-14 27-9v18z"/>
+  <path stroke="#FFE592" stroke-width="2.5" stroke-linecap="round" d="M53 74h.2m8 6h.2m-15 2h.2m29-17h.2m81 8h.2m8-5h.2"/>
+</svg>

@@ -17,7 +17,7 @@ type ProductPromoCardProps = {
 
 export function ProductPromoCard({ product }: ProductPromoCardProps) {
   return (
-    <article className="flex h-81.5 flex-col items-center justify-between overflow-hidden rounded-[1.5rem] bg-orange-500 px-6 pb-6">
+    <article className="flex h-81.5 flex-col items-center justify-between overflow-hidden rounded-[1.5rem] bg-primary px-6 pb-6">
       {/* -mx-6: the image area bleeds over the card padding. */}
       <div className="relative -mx-6 flex h-47.5 items-center self-stretch">
         <Image src={ellipseLarge} alt="" className="absolute top-40 left-0.5" />
@@ -61,7 +61,7 @@ export function ProductPromoCard({ product }: ProductPromoCardProps) {
         />
       </div>
 
-      <h3 className="h-16 w-full text-center text-xl font-bold tracking-[0.1px] text-neutral-100">
+      <h3 className="h-16 w-full text-center text-xl font-bold tracking-[0.1px] text-primary-foreground">
         {product.title}
       </h3>
 

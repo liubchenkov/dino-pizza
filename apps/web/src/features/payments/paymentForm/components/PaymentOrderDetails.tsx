@@ -1,51 +1,57 @@
+import type { OrderResponse } from "@dino-pizza/types";
 import Image from "next/image";
 
-import pizzaLogo from "@/shared/assets/pizza-3d.png";
+import pizzaPattern from "@/shared/assets/pizza-pattern.svg";
+import { formatOrderNumber } from "@/shared/lib/formatOrderNumber";
 import { formatPrice } from "@/shared/lib/formatPrice";
+import { Heading } from "@/shared/ui/heading";
 import { Text } from "@/shared/ui/text";
 
 type PaymentOrderDetailsProps = {
-  orderId: string;
-  amount: number | undefined;
+  order: OrderResponse;
+  amount: number;
 };
 
 export function PaymentOrderDetails({
-  orderId,
+  order,
   amount,
 }: PaymentOrderDetailsProps) {
-  return (
-    <dl className="flex flex-col gap-4">
-      <div className="flex flex-col">
-        <Text as="dt" size="sm" className="text-muted-foreground">
-          Оплата сервиса
-        </Text>
-        <dd className="flex items-center gap-1">
-          <Image src={pizzaLogo} alt="" className="size-6" />
-          <Text as="span" weight="semibold" className="uppercase">
-            Pizza
-          </Text>
-        </dd>
-      </div>
+  const address = order.address;
 
-      {amount !== undefined && (
-        <div className="flex flex-col">
-          <Text as="dt" size="sm" className="text-muted-foreground">
-            Сумма
+  return (
+    <aside className="relative isolate overflow-hidden rounded-3xl bg-secondary dark:bg-card">
+      <Image
+        src={pizzaPattern}
+        unoptimized
+        alt=""
+        className="absolute top-0 right-0 -z-10 h-24 w-2/5 mask-l-from-30% object-cover object-right opacity-20"
+      />
+      <div className="flex flex-col gap-3 p-4 sm:gap-5 sm:p-6">
+        <Heading as="h2" size={4} weight="bold">
+          Заказ №{formatOrderNumber(order.id)}
+        </Heading>
+        <div className="flex flex-col gap-0.5">
+          <Text size="sm" weight="medium" className="text-muted-foreground">
+            Адрес доставки
           </Text>
-          <Text as="dd" className="text-2xl leading-8 tabular-nums">
-            {formatPrice(amount)}
+          <Text weight="medium" className="wrap-anywhere">
+            {address.city}, {address.street}, {address.house}
+            {address.apartment && `, кв. ${address.apartment}`}
           </Text>
         </div>
-      )}
-
-      <div className="flex flex-col">
-        <Text as="dt" size="sm" className="text-muted-foreground">
-          Номер заказа
-        </Text>
-        <Text as="dd" className="break-all">
-          {orderId}
+      </div>
+      <div
+        aria-hidden
+        className="-mx-2 flex h-0 items-center before:size-4 before:rounded-full before:bg-background after:size-4 after:rounded-full after:bg-background"
+      >
+        <div className="flex-1 border-t-2 border-dashed border-foreground/10" />
+      </div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 p-4 sm:p-6">
+        <Text weight="semibold">К оплате</Text>
+        <Text weight="bold" className="text-2xl tracking-tight tabular-nums">
+          {formatPrice(amount)}
         </Text>
       </div>
-    </dl>
+    </aside>
   );
 }

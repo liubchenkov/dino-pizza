@@ -36,18 +36,6 @@ export class Product {
   @Property({ type: "string" })
   img: string;
 
-  @Property({ type: "integer" })
-  calories: number;
-
-  @Property({ type: "string" })
-  protein: string;
-
-  @Property({ type: "string" })
-  totalFat: string;
-
-  @Property({ type: "string" })
-  carbohydrates: string;
-
   @Property({ type: "string" })
   sodium: string;
 

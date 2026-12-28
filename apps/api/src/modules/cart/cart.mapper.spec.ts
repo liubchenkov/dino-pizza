@@ -32,10 +32,6 @@ describe("CartMapper", () => {
       name: "Margherita",
       description: "Tomato sauce, mozzarella",
       img: "https://cdn.example.com/margherita.png",
-      calories: 250,
-      protein: "10 g",
-      totalFat: "9 g",
-      carbohydrates: "30 g",
       sodium: "500 mg",
     });
     const variant = em.create(ProductVariant, {
@@ -44,6 +40,10 @@ describe("CartMapper", () => {
       crust: "crust_thin",
       price: 1999,
       volume: 0,
+      img: "https://cdn.example.com/variant.png",
+      weight: 310,
+      calories: 250,
+      carbohydrates: 30,
     });
 
     return em.create(CartItem, {

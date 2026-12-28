@@ -8,18 +8,21 @@ const smallTraditional: ProductVariant = {
   size: "small",
   crust: "crust_traditional",
   price: 2999,
+  img: "https://cdn.example.com/small-traditional.png",
 };
 const mediumTraditional: ProductVariant = {
   id: "medium-traditional",
   size: "medium",
   crust: "crust_traditional",
   price: 4499,
+  img: "https://cdn.example.com/medium-traditional.png",
 };
 const mediumThin: ProductVariant = {
   id: "medium-thin",
   size: "medium",
   crust: "crust_thin",
   price: 4499,
+  img: "https://cdn.example.com/medium-thin.png",
 };
 const pizzaVariants = [smallTraditional, mediumTraditional, mediumThin];
 
@@ -28,6 +31,7 @@ const portion: ProductVariant = {
   size: "portion",
   crust: null,
   price: 1999,
+  img: "https://cdn.example.com/portion.png",
 };
 
 describe("getVariantCrusts", () => {

@@ -11,6 +11,7 @@
   },
   "ignorePatterns": [
     "pnpm-lock.yaml",
+    "design/**",
     "**/.claude/skills/**",
     "**/skills-lock.json",
     "apps/web/AGENTS.md",

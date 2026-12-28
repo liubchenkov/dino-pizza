@@ -1,8 +1,8 @@
 "use client";
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { XIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { XIcon } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/shared/ui/button";
@@ -70,7 +70,7 @@ function DialogContent({
               />
             }
           >
-            <XIcon />
+            <XIcon weight="bold" />
             <span className="sr-only">Закрыть</span>
           </DialogPrimitive.Close>
         )}

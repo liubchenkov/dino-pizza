@@ -15,7 +15,7 @@ const elementsOptions: StripeElementsOptionsClientSecret = {
   },
   fonts: [
     {
-      cssSrc: "https://fonts.googleapis.com/css2?family=Nunito:wght@400;500",
+      cssSrc: "https://fonts.googleapis.com/css2?family=SN+Pro:wght@400",
     },
   ],
 };

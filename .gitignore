@@ -8,6 +8,9 @@ build
 coverage
 *.tsbuildinfo
 
+# Figma export
+/design/
+
 # Env
 .env
 .env.*
@@ -26,3 +29,6 @@ pnpm-debug.log*
 .idea
 .DS_Store
 Thumbs.db
+
+# Local plans
+/docs/plans/

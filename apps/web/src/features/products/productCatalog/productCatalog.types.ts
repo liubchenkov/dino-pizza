@@ -5,6 +5,8 @@ export type Product = {
   title: string;
   priceFrom: number;
   imageUrl: string;
+  isPizza: boolean;
+  isVegetarian: boolean;
   badge?: string;
   icon?: ProductIcon;
   isPromo?: boolean;

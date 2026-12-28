@@ -3,4 +3,5 @@ export type ProductVariantRow = {
   size: string;
   crust: string | null;
   price: number;
+  img: string;
 };

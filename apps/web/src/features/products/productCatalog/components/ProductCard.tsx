@@ -1,11 +1,12 @@
-import Image from "next/image";
+import { LeafIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 
+import { cn } from "@/shared/lib/cn";
 import { formatPrice } from "@/shared/lib/formatPrice";
-import { buttonVariants } from "@/shared/ui/button";
 import { Heading } from "@/shared/ui/heading";
 
 import type { Product } from "../productCatalog.types";
+import { ProductCardImage } from "./ProductCardImage";
 
 type ProductCardProps = {
   product: Product;
@@ -17,35 +18,31 @@ export function ProductCard({ product }: ProductCardProps) {
       <Link
         href={`/product/${product.id}`}
         scroll={false}
-        className="flex flex-col items-center gap-3 rounded-[1.5rem] outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="group flex h-full flex-col gap-2 rounded-3xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <div className="relative flex h-49.5 w-full items-end rounded-[1.5rem]">
-          <div className="relative size-48.5 shrink-0">
-            <Image
-              src={product.imageUrl}
-              alt={product.title}
-              fill
-              sizes="194px"
-              className="object-contain"
-            />
-          </div>
+        <ProductCardImage product={product} />
+
+        <div className="flex grow flex-col items-start gap-2.5 px-1.5">
+          <Heading
+            as="h3"
+            size={6}
+            weight="bold"
+            className={cn("leading-5", product.isVegetarian && "pr-5")}
+          >
+            {product.title}
+            {product.isVegetarian && (
+              <LeafIcon
+                weight="fill"
+                role="img"
+                aria-label="Вегетарианское"
+                className="-mr-5 ml-1 inline size-4 align-[-2px] text-green-600 dark:text-green-500"
+              />
+            )}
+          </Heading>
+          <span className="mt-auto rounded-full bg-secondary px-3 py-1.5 text-sm font-semibold whitespace-nowrap tabular-nums transition-colors group-hover:bg-accent">
+            от {formatPrice(product.priceFrom)}
+          </span>
         </div>
-        <Heading
-          as="h3"
-          size={4}
-          weight="bold"
-          className="h-16 w-full text-center tracking-[0.1px]"
-        >
-          {product.title}
-        </Heading>
-        <span
-          className={buttonVariants({
-            variant: "secondary",
-            className: "font-semibold",
-          })}
-        >
-          от {formatPrice(product.priceFrom)}
-        </span>
       </Link>
     </article>
   );

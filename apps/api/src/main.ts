@@ -16,6 +16,7 @@ async function bootstrap() {
 
   const logger = app.get(Logger);
   app.useLogger(logger);
+
   configureApp(app);
 
   const config =
@@ -31,7 +32,7 @@ async function bootstrap() {
   await app.listen(config.getOrThrow("PORT", { infer: true }));
 
   logger.log(
-    `🍕 Dino Pizza API is alive! 🚀 Everything is up and running at ${await app.getUrl()}`,
+    `Dino Pizza API is alive! Everything is up and running at ${await app.getUrl()}`,
     "Bootstrap",
   );
 }

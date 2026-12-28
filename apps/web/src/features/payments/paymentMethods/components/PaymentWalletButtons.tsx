@@ -22,6 +22,7 @@ export function PaymentWalletButtons({
   return (
     <div className="flex flex-col gap-4">
       <ExpressCheckoutElement
+        className="rounded-full bg-secondary"
         options={expressCheckoutOptions}
         onReady={functions.onWalletReady}
         onConfirm={functions.onWalletConfirm}
@@ -34,10 +35,10 @@ export function PaymentWalletButtons({
       )}
 
       {state.isWalletAvailable && (
-        <div className="flex items-center gap-4">
+        <div className="mb-4 flex items-center gap-4">
           <Separator className="flex-1" />
-          <Text as="span" size="sm" className="text-muted-foreground uppercase">
-            или
+          <Text as="span" size="sm" className="shrink-0 text-muted-foreground">
+            или картой
           </Text>
           <Separator className="flex-1" />
         </div>

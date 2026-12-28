@@ -6,7 +6,7 @@ import { Header } from "@/layout/Header";
 export default function MainLayout({ children, modal }: LayoutProps<"/">) {
   return (
     <QueryProvider>
-      <Header addressButton={<CheckoutAddressButton />} />
+      <Header addressButton={<CheckoutAddressButton compact />} />
       <main>{children}</main>
       <Footer />
       {modal}

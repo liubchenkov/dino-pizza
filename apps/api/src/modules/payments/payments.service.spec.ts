@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   InternalServerErrorException,
 } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
@@ -19,6 +20,8 @@ describe("PaymentsService", () => {
   const listPaymentMethods = vi.fn();
   const createPaymentIntent = vi.fn();
   const retrievePaymentIntent = vi.fn();
+  const cancel = vi.fn();
+  const refund = vi.fn();
   const constructEvent = vi.fn();
   const getOrThrow = vi.fn();
   const service = new PaymentsService(
@@ -32,7 +35,9 @@ describe("PaymentsService", () => {
         create: createCustomer,
         listPaymentMethods,
       },
+      refunds: { create: refund },
       paymentIntents: {
+        cancel,
         create: createPaymentIntent,
         retrieve: retrievePaymentIntent,
       },
@@ -142,6 +147,58 @@ describe("PaymentsService", () => {
 
       await expect(service.createPaymentIntent(params)).rejects.toThrow(
         InternalServerErrorException,
+      );
+    });
+  });
+
+  describe("cancelPayment", () => {
+    it("cancels an open intent with an idempotency key", async () => {
+      retrievePaymentIntent.mockResolvedValue({
+        status: "requires_payment_method",
+      });
+      await service.cancelPayment("pi_1");
+      expect(cancel).toHaveBeenCalledWith(
+        "pi_1",
+        { cancellation_reason: "requested_by_customer" },
+        { idempotencyKey: "cancel-pi_1" },
+      );
+    });
+
+    it("recognizes an already cancelled intent on retry", async () => {
+      retrievePaymentIntent.mockResolvedValue({ status: "canceled" });
+      await service.cancelPayment("pi_1");
+      expect(cancel).not.toHaveBeenCalled();
+    });
+
+    it.each(["processing", "succeeded"])(
+      "does not cancel a payment that became %s",
+      async (status) => {
+        retrievePaymentIntent.mockResolvedValue({ status });
+        await expect(service.cancelPayment("pi_1")).rejects.toThrow(
+          ConflictException,
+        );
+        expect(cancel).not.toHaveBeenCalled();
+        expect(refund).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  describe("refundPayment", () => {
+    it.each(["pending", "succeeded"])(
+      "accepts a %s refund with an idempotency key",
+      async (status) => {
+        refund.mockResolvedValue({ status });
+        await service.refundPayment("pi_1");
+        expect(refund).toHaveBeenCalledWith(
+          { payment_intent: "pi_1", reason: "requested_by_customer" },
+          { idempotencyKey: "refund-pi_1" },
+        );
+      },
+    );
+    it("does not accept failed refunds", async () => {
+      refund.mockResolvedValue({ status: "failed" });
+      await expect(service.refundPayment("pi_1")).rejects.toThrow(
+        ConflictException,
       );
     });
   });

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -75,6 +76,29 @@ export class PaymentsService {
       paymentIntentId: paymentIntent.id,
       clientSecret: paymentIntent.client_secret,
     };
+  }
+
+  async cancelPayment(paymentIntentId: string): Promise<void> {
+    const intent = await this.stripe.paymentIntents.retrieve(paymentIntentId);
+    if (intent.status === "canceled") return;
+    if (intent.status === "succeeded" || intent.status === "processing") {
+      throw new ConflictException("Payment status changed");
+    }
+    await this.stripe.paymentIntents.cancel(
+      paymentIntentId,
+      { cancellation_reason: "requested_by_customer" },
+      { idempotencyKey: `cancel-${paymentIntentId}` },
+    );
+  }
+
+  async refundPayment(paymentIntentId: string): Promise<void> {
+    const refund = await this.stripe.refunds.create(
+      { payment_intent: paymentIntentId, reason: "requested_by_customer" },
+      { idempotencyKey: `refund-${paymentIntentId}` },
+    );
+    if (refund.status !== "succeeded" && refund.status !== "pending") {
+      throw new ConflictException("Refund was not accepted");
+    }
   }
 
   async getClientSecret(paymentIntentId: string): Promise<string> {

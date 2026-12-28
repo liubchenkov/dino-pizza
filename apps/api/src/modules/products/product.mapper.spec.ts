@@ -27,10 +27,6 @@ describe("ProductMapper", () => {
       name: "Margherita",
       description: "Tomato sauce, mozzarella",
       img: "https://cdn.example.com/margherita.png",
-      calories: 250,
-      protein: "10 g",
-      totalFat: "9 g",
-      carbohydrates: "30 g",
       sodium: "500 mg",
       priceFrom: 1999,
       ...data,
@@ -59,19 +55,12 @@ describe("ProductMapper", () => {
       );
     });
 
-    it("leaves out nutrition and allergens", () => {
+    it("leaves out sodium and allergens", () => {
       const product = makeProduct({ allergens: ["gluten"] });
 
       const result = ProductMapper.toResponse(product);
 
-      for (const field of [
-        "calories",
-        "protein",
-        "totalFat",
-        "carbohydrates",
-        "sodium",
-        "allergens",
-      ]) {
+      for (const field of ["sodium", "allergens"]) {
         expect(result).not.toHaveProperty(field);
       }
     });
@@ -106,10 +95,6 @@ describe("ProductMapper", () => {
         name: "Margherita",
         description: "Tomato sauce, mozzarella",
         img: "https://cdn.example.com/margherita.png",
-        calories: 250,
-        protein: "10 g",
-        totalFat: "9 g",
-        carbohydrates: "30 g",
         sodium: "500 mg",
         priceFrom: 1999,
       });
@@ -119,8 +104,15 @@ describe("ProductMapper", () => {
           size: "small",
           crust: "crust_traditional",
           price: 1999,
+          img: "https://cdn.example.com/small.png",
         },
-        { id: "variant-2", size: "large", crust: "crust_thin", price: 4199 },
+        {
+          id: "variant-2",
+          size: "large",
+          crust: "crust_thin",
+          price: 4199,
+          img: "https://cdn.example.com/large-thin.png",
+        },
       ]);
 
       expect(result).toStrictEqual(
@@ -141,12 +133,14 @@ describe("ProductMapper", () => {
               size: "small",
               crust: "crust_traditional",
               price: 1999,
+              img: "https://cdn.example.com/small.png",
             }),
             Object.assign(new ProductVariantResponseDto(), {
               id: "variant-2",
               size: "large",
               crust: "crust_thin",
               price: 4199,
+              img: "https://cdn.example.com/large-thin.png",
             }),
           ],
         }),
