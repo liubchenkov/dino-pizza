@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
 
 import { CurrentUserId } from "@/common/decorators/current-user-id.decorator.js";
 
@@ -23,6 +23,15 @@ export class OrdersController {
   @Get(":orderId")
   getOrder(@CurrentUserId() userId: string, @Param() params: OrderParamsDto) {
     return this.ordersService.getOrder(userId, params.orderId);
+  }
+
+  @Post(":orderId/cancel")
+  @HttpCode(204)
+  cancelOrder(
+    @CurrentUserId() userId: string,
+    @Param() params: OrderParamsDto,
+  ) {
+    return this.ordersService.cancelOrder(userId, params.orderId);
   }
 
   @Get(":orderId/payment")

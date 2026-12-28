@@ -17,7 +17,7 @@ import { Product } from "./product.entity.js";
 })
 @Entity({ tableName: "product_variants" })
 export class ProductVariant {
-  [OptionalProps]?: "id" | "crust";
+  [OptionalProps]?: "id" | "crust" | "protein" | "totalFat";
 
   @PrimaryKey({ type: "uuid" })
   id: string = uuidv7();
@@ -36,4 +36,22 @@ export class ProductVariant {
 
   @Property({ type: "double" })
   volume: number;
+
+  @Property({ type: "string" })
+  img: string;
+
+  @Property({ type: "integer" })
+  weight: number;
+
+  @Property({ type: "double" })
+  calories: number;
+
+  @Property({ type: "double", nullable: true })
+  protein: number | null = null;
+
+  @Property({ type: "double", nullable: true })
+  totalFat: number | null = null;
+
+  @Property({ type: "double" })
+  carbohydrates: number;
 }

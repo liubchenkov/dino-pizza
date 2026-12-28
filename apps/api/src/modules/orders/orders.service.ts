@@ -2,6 +2,7 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import {
   BadRequestException,
   ConflictException,
+  GoneException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -116,6 +117,32 @@ export class OrdersService {
     return OrderMapper.toResponse(order);
   }
 
+  async cancelOrder(userId: string, orderId: string): Promise<void> {
+    await this.em.transactional(async () => {
+      const order = await this.orders.findForCancellation(orderId, userId);
+      if (!order) throw new NotFoundException("Order not found");
+      if (order.status === "cancelled") return;
+
+      if (
+        order.status !== "pending_payment" &&
+        order.status !== "payment_failed" &&
+        order.status !== "preparing"
+      ) {
+        throw new ConflictException("Order can no longer be cancelled");
+      }
+      if (!order.stripePaymentIntentId) {
+        throw new InternalServerErrorException("Order has no payment intent");
+      }
+
+      if (order.status === "preparing") {
+        await this.paymentsService.refundPayment(order.stripePaymentIntentId);
+      } else {
+        await this.paymentsService.cancelPayment(order.stripePaymentIntentId);
+      }
+      order.status = "cancelled";
+    });
+  }
+
   async getOrderPayment(
     userId: string,
     orderId: string,
@@ -124,7 +151,13 @@ export class OrdersService {
     if (!order) {
       throw new NotFoundException("Order not found");
     }
-    if (order.status === "paid") {
+    if (order.status === "cancelled") {
+      throw new GoneException("Order is cancelled");
+    }
+    if (
+      order.status !== "pending_payment" &&
+      order.status !== "payment_failed"
+    ) {
       throw new ConflictException("Order is already paid");
     }
     if (!order.stripePaymentIntentId) {

@@ -2,6 +2,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import {
   BadRequestException,
   ConflictException,
+  GoneException,
   InternalServerErrorException,
   NotFoundException,
 } from "@nestjs/common";
@@ -26,6 +27,9 @@ describe("OrdersService", () => {
   const findOneWithItemsByIdAndUser = vi.fn();
   const findOneByIdAndUser = vi.fn();
   const findAllWithItemsByUser = vi.fn();
+  const findForCancellation = vi.fn();
+  const cancelPayment = vi.fn();
+  const refundPayment = vi.fn();
   const markPaid = vi.fn();
   const markFailed = vi.fn();
   const getItemsWithProducts = vi.fn();
@@ -42,12 +46,15 @@ describe("OrdersService", () => {
       findOneWithItemsByIdAndUser,
       findOneByIdAndUser,
       findAllWithItemsByUser,
+      findForCancellation,
       markPaid,
       markFailed,
     } as unknown as OrderRepository,
     { getItemsWithProducts, clearCart } as unknown as CartService,
     {
       createPaymentIntent,
+      cancelPayment,
+      refundPayment,
       getClientSecret,
       constructWebhookEvent,
     } as unknown as PaymentsService,
@@ -313,6 +320,66 @@ describe("OrdersService", () => {
     });
   });
 
+  describe("cancelOrder", () => {
+    beforeEach(() => {
+      transactional.mockImplementation((work: () => Promise<void>) => work());
+      order.stripePaymentIntentId = "pi_1";
+      findForCancellation.mockResolvedValue(order);
+    });
+
+    it("never cancels another customer's order", async () => {
+      findForCancellation.mockResolvedValue(null);
+      await expect(service.cancelOrder("user-2", order.id)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(findForCancellation).toHaveBeenCalledWith(order.id, "user-2");
+      expect(cancelPayment).not.toHaveBeenCalled();
+      expect(refundPayment).not.toHaveBeenCalled();
+    });
+
+    it.each(["pending_payment", "payment_failed"] as const)(
+      "cancels the %s intent before closing the order",
+      async (status) => {
+        order.status = status;
+        await service.cancelOrder("user-1", order.id);
+        expect(cancelPayment).toHaveBeenCalledWith("pi_1");
+        expect(refundPayment).not.toHaveBeenCalled();
+        expect(order.status).toBe("cancelled");
+      },
+    );
+
+    it("requests only one refund even after a second cancellation", async () => {
+      order.status = "preparing";
+      await service.cancelOrder("user-1", order.id);
+      await service.cancelOrder("user-1", order.id);
+      expect(refundPayment).toHaveBeenCalledExactlyOnceWith("pi_1");
+      expect(cancelPayment).not.toHaveBeenCalled();
+      expect(order.status).toBe("cancelled");
+    });
+
+    it.each(["delivering", "delivered", "paid"] as const)(
+      "rejects cancellation for a %s order",
+      async (status) => {
+        order.status = status;
+        await expect(service.cancelOrder("user-1", order.id)).rejects.toThrow(
+          ConflictException,
+        );
+        expect(cancelPayment).not.toHaveBeenCalled();
+        expect(refundPayment).not.toHaveBeenCalled();
+        expect(order.status).toBe(status);
+      },
+    );
+
+    it("does not claim cancellation when a refund failed", async () => {
+      order.status = "preparing";
+      refundPayment.mockRejectedValue(new Error("Refund failed"));
+      await expect(service.cancelOrder("user-1", order.id)).rejects.toThrow(
+        "Refund failed",
+      );
+      expect(order.status).toBe("preparing");
+    });
+  });
+
   describe("getOrderPayment", () => {
     const makeStoredOrder = (overrides: Partial<Order> = {}) =>
       ({
@@ -355,6 +422,16 @@ describe("OrdersService", () => {
         service.getOrderPayment("user-1", "order-1"),
       ).rejects.toThrow(NotFoundException);
 
+      expect(getClientSecret).not.toHaveBeenCalled();
+    });
+
+    it("does not issue a client secret after cancellation", async () => {
+      findOneByIdAndUser.mockResolvedValue(
+        makeStoredOrder({ status: "cancelled" }),
+      );
+      await expect(
+        service.getOrderPayment("user-1", "order-1"),
+      ).rejects.toThrow(GoneException);
       expect(getClientSecret).not.toHaveBeenCalled();
     });
 

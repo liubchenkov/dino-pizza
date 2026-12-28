@@ -13,4 +13,7 @@ export class ProductVariantResponseDto implements ProductVariantResponse {
 
   @Expose()
   price!: number;
+
+  @Expose()
+  img!: string;
 }

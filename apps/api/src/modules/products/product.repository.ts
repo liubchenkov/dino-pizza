@@ -16,7 +16,7 @@ export class ProductRepository extends BaseRepository<Product> {
     return this.getEntityManager()
       .getConnection()
       .execute<ProductVariantRow[]>(
-        "select id, size, crust, price from product_variants where product_id = ? order by price asc, id asc",
+        "select id, size, crust, price, img from product_variants where product_id = ? order by price asc, id asc",
         [productId],
       );
   }

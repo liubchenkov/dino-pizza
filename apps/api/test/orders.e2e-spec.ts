@@ -88,10 +88,6 @@ describe("Orders (e2e)", () => {
       name,
       description: `${name} description`,
       img: `https://cdn.example.com/${name}.png`,
-      calories: 0,
-      protein: "",
-      totalFat: "",
-      carbohydrates: "",
       sodium: "",
     });
     const variant = em.create(ProductVariant, {
@@ -100,6 +96,10 @@ describe("Orders (e2e)", () => {
       crust: "crust_thin",
       price,
       volume: 0,
+      img: "https://cdn.example.com/variant.png",
+      weight: 310,
+      calories: 250,
+      carbohydrates: 30,
     });
     await em.flush();
 

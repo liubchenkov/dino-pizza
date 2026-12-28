@@ -43,10 +43,6 @@ describe("Products (e2e)", () => {
       name,
       description: `${name} description`,
       img: `https://cdn.example.com/${name}.png`,
-      calories: 0,
-      protein: "",
-      totalFat: "",
-      carbohydrates: "",
       sodium: "",
     });
     sizePrices.forEach((price, index) =>
@@ -55,6 +51,10 @@ describe("Products (e2e)", () => {
         size: `size-${index}`,
         price,
         volume: 0,
+        img: `https://cdn.example.com/${name}-${index}.png`,
+        weight: 310,
+        calories: 250,
+        carbohydrates: 30,
       }),
     );
     await em.flush();
@@ -130,8 +130,20 @@ describe("Products (e2e)", () => {
         isNovelty: false,
         isHit: false,
         variants: [
-          { id: expect.any(String), size: "size-1", crust: null, price: 1999 },
-          { id: expect.any(String), size: "size-0", crust: null, price: 4199 },
+          {
+            id: expect.any(String),
+            size: "size-1",
+            crust: null,
+            price: 1999,
+            img: "https://cdn.example.com/Margherita-1.png",
+          },
+          {
+            id: expect.any(String),
+            size: "size-0",
+            crust: null,
+            price: 4199,
+            img: "https://cdn.example.com/Margherita-0.png",
+          },
         ],
       });
     });

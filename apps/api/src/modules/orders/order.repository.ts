@@ -1,4 +1,4 @@
-import type { Loaded } from "@mikro-orm/core";
+import { type Loaded, LockMode } from "@mikro-orm/core";
 
 import { BaseRepository } from "@/database/base.repository.js";
 
@@ -9,6 +9,16 @@ export type OrderWithItems = Loaded<Order, "items.variant.product">;
 export class OrderRepository extends BaseRepository<Order> {
   findOneByIdAndUser(id: string, userId: string): Promise<Order | null> {
     return this.findOne({ id, user: userId });
+  }
+
+  findForCancellation(id: string, userId: string): Promise<Order | null> {
+    return this.findOne(
+      { id, user: userId },
+      {
+        lockMode: LockMode.PESSIMISTIC_WRITE,
+        refresh: true,
+      },
+    );
   }
 
   findOneWithItemsByIdAndUser(
@@ -34,10 +44,25 @@ export class OrderRepository extends BaseRepository<Order> {
     );
   }
 
+  async advanceDelivery(
+    id: string,
+    next: "delivering" | "delivered",
+  ): Promise<boolean> {
+    const current = next === "delivering" ? "preparing" : "delivering";
+    const updated = await this.nativeUpdate(
+      { id, status: current },
+      { status: next },
+    );
+    return updated === 1;
+  }
+
   async markPaid(paymentIntentId: string): Promise<string | null> {
     const updatedCount = await this.nativeUpdate(
-      { stripePaymentIntentId: paymentIntentId, status: { $ne: "paid" } },
-      { status: "paid", paidAt: new Date() },
+      {
+        stripePaymentIntentId: paymentIntentId,
+        status: { $in: ["pending_payment", "payment_failed"] },
+      },
+      { status: "preparing", paidAt: new Date() },
     );
     if (updatedCount === 0) {
       return null;
@@ -51,7 +76,10 @@ export class OrderRepository extends BaseRepository<Order> {
 
   async markFailed(paymentIntentId: string): Promise<void> {
     await this.nativeUpdate(
-      { stripePaymentIntentId: paymentIntentId, status: { $ne: "paid" } },
+      {
+        stripePaymentIntentId: paymentIntentId,
+        status: { $in: ["pending_payment", "payment_failed"] },
+      },
       { status: "payment_failed" },
     );
   }

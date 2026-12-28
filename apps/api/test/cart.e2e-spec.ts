@@ -64,14 +64,18 @@ describe("Cart (e2e)", () => {
       name,
       description: `${name} description`,
       img: `https://cdn.example.com/${name}.png`,
-      calories: 0,
-      protein: "",
-      totalFat: "",
-      carbohydrates: "",
       sodium: "",
     });
     const created = variants.map((variant) =>
-      em.create(ProductVariant, { product, ...variant, volume: 0 }),
+      em.create(ProductVariant, {
+        product,
+        ...variant,
+        volume: 0,
+        img: "https://cdn.example.com/variant.png",
+        weight: 310,
+        calories: 250,
+        carbohydrates: 30,
+      }),
     );
     await em.flush();
 

@@ -24,7 +24,14 @@ export interface OrderPaymentResponse {
   clientSecret: string;
 }
 
-export type OrderStatus = "pending_payment" | "paid" | "payment_failed";
+export type OrderStatus =
+  | "pending_payment"
+  | "paid"
+  | "payment_failed"
+  | "preparing"
+  | "delivering"
+  | "delivered"
+  | "cancelled";
 
 export interface DeliveryAddressResponse {
   city: string;
