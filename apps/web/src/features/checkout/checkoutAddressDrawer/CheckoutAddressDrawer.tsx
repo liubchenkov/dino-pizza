@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react/ssr";
 import dynamic from "next/dynamic";
 import type { ReactElement } from "react";
 
@@ -60,7 +60,7 @@ export function CheckoutAddressDrawer({ trigger }: CheckoutAddressDrawerProps) {
                 aria-label="Закрыть"
                 className="flex size-6 shrink-0 items-center justify-center rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <X className="size-6" />
+                <XIcon weight="bold" className="size-6" />
               </DrawerClose>
             </div>
 
@@ -94,7 +94,7 @@ export function CheckoutAddressDrawer({ trigger }: CheckoutAddressDrawerProps) {
                       onClick={functions.clearAddress}
                       className="absolute top-1/2 right-3 flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
-                      <X className="size-4" />
+                      <XIcon weight="bold" className="size-4" />
                     </button>
                   )}
                 </div>
@@ -130,7 +130,7 @@ export function CheckoutAddressDrawer({ trigger }: CheckoutAddressDrawerProps) {
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-col gap-2 bg-background p-6 shadow-[0_-1px_47.3px_0_rgba(0,0,0,0.06)]">
+          <div className="flex shrink-0 flex-col gap-2 bg-background p-6">
             <Button
               type="submit"
               disabled={!state.canSave}

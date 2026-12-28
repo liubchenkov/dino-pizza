@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="450" fill="none" viewBox="0 0 450 450">
+  <g stroke="#6F6E6F" stroke-linecap="round" stroke-linejoin="round" stroke-width=".8" opacity=".6">
+    <circle cx="225" cy="225" r="224" stroke-dasharray="2 12.2" />
+    <circle cx="225" cy="225" r="190" stroke-dasharray="1 7" />
+    <circle cx="225" cy="225" r="157.5" stroke-dasharray="1 5" />
+  </g>
+</svg>

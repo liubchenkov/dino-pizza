@@ -8,7 +8,6 @@ import type { UsePaymentMethodsResult } from "../usePaymentMethods";
 import { PaymentCardFields } from "./PaymentCardFields";
 import { PaymentCardSourcePicker } from "./PaymentCardSourcePicker";
 import { PaymentSaveCardCheckbox } from "./PaymentSaveCardCheckbox";
-import { PaymentSavedCards } from "./PaymentSavedCards";
 
 interface PaymentCardFormProps extends UsePaymentMethodsResult {
   amount: number;
@@ -20,20 +19,24 @@ export function PaymentCardForm({
   functions,
 }: PaymentCardFormProps) {
   return (
-    <form noValidate onSubmit={functions.onSubmit} className="contents">
-      <PaymentCardSourcePicker
-        value={state.cardSource}
-        hasSavedCards={state.hasSavedCards}
-        disabled={state.isCardSourceLocked}
-        onValueChange={functions.onCardSourceChange}
-      />
-
-      {state.isSavedCardsShown && state.savedCardId && (
-        <PaymentSavedCards
+    <form
+      noValidate
+      onSubmit={functions.onSubmit}
+      className="flex flex-col gap-5"
+    >
+      {state.isLoadingCards && (
+        <div
+          aria-busy="true"
+          aria-label="Загружаем карты"
+          className="h-16 animate-pulse rounded-2xl bg-secondary"
+        />
+      )}
+      {state.savedCards.length > 0 && (
+        <PaymentCardSourcePicker
           cards={state.savedCards}
-          value={state.savedCardId}
+          value={state.cardValue}
           disabled={state.isSubmitting}
-          onValueChange={functions.onSavedCardChange}
+          onValueChange={functions.onCardChange}
         />
       )}
 
@@ -56,18 +59,26 @@ export function PaymentCardForm({
         </Text>
       )}
 
-      <Button
-        type="submit"
-        disabled={!state.canSubmit}
-        pending={state.isCardSubmitting}
-        className="h-13 w-full px-6"
-      >
-        Оплатить {formatPrice(amount)}
-      </Button>
-
-      <Text size="sm" className="text-muted-foreground">
-        Оплата не является реальной, списание денежных средств не производится.
-      </Text>
+      <div className="flex flex-col gap-2.5">
+        <Button
+          type="submit"
+          disabled={!state.canSubmit}
+          pending={state.isCardSubmitting}
+          className="h-13 w-full px-6 text-base font-semibold tabular-nums"
+        >
+          Оплатить {formatPrice(amount)}
+        </Button>
+        {process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.startsWith(
+          "pk_test_",
+        ) && (
+          <Text
+            size="sm"
+            className="text-center text-balance text-muted-foreground"
+          >
+            Тестовая оплата. Деньги не спишутся.
+          </Text>
+        )}
+      </div>
     </form>
   );
 }

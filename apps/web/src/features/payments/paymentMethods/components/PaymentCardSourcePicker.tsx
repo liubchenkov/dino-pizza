@@ -1,43 +1,42 @@
 "use client";
 
 import { RadioGroup } from "@base-ui/react/radio-group";
-import { CreditCard, Wallet } from "lucide-react";
+import type { SavedCardResponse } from "@dino-pizza/types";
+import { PlusIcon } from "@phosphor-icons/react/ssr";
 
-import type { CardSource } from "../paymentMethods.types";
+import { Text } from "@/shared/ui/text";
+
 import { PaymentCardSourceOption } from "./PaymentCardSourceOption";
+import { PaymentSavedCards } from "./PaymentSavedCards";
 
 type PaymentCardSourcePickerProps = {
-  value: CardSource;
-  hasSavedCards: boolean;
+  cards: SavedCardResponse[];
+  value: string;
   disabled: boolean;
-  onValueChange: (value: CardSource) => void;
+  onValueChange: (value: string) => void;
 };
 
 export function PaymentCardSourcePicker({
+  cards,
   value,
-  hasSavedCards,
   disabled,
   onValueChange,
 }: PaymentCardSourcePickerProps) {
   return (
-    <RadioGroup<CardSource>
+    <RadioGroup<string>
       value={value}
       onValueChange={onValueChange}
       disabled={disabled}
       aria-label="Карта для оплаты"
-      className="grid grid-cols-2 gap-3"
+      className="flex flex-col gap-3"
     >
-      <PaymentCardSourceOption
-        value="saved"
-        label="Сохранённая"
-        icon={<Wallet className="size-5" />}
-        disabled={!hasSavedCards}
-      />
-      <PaymentCardSourceOption
-        value="new"
-        label="Новая карта"
-        icon={<CreditCard className="size-5" />}
-      />
+      <PaymentSavedCards cards={cards} />
+      <PaymentCardSourceOption value="new">
+        <PlusIcon weight="bold" aria-hidden className="size-6 shrink-0" />
+        <Text as="span" weight="semibold" className="flex-1">
+          Новая карта
+        </Text>
+      </PaymentCardSourceOption>
     </RadioGroup>
   );
 }

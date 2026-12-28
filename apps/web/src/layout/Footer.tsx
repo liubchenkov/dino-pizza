@@ -1,10 +1,15 @@
-import { Monitor, MoonStar, Sun } from "lucide-react";
+import { ArrowUpIcon } from "@phosphor-icons/react/ssr";
 import Image from "next/image";
+import Link from "next/link";
 
 import { productCategories } from "@/features/products";
-import pizzaLogo from "@/shared/assets/pizza-3d.png";
-import { Button } from "@/shared/ui/button";
+import { ROUTES } from "@/shared/config/routes.config";
+import { cn } from "@/shared/lib/cn";
 import { Container } from "@/shared/ui/container";
+import { Heading } from "@/shared/ui/heading";
+
+import dinoPizzaBox from "./assets/dino-pizza-box.svg";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 // Pages for these links do not exist yet.
 const contactLinks = [
@@ -21,27 +26,33 @@ const legalLinks = [
 export function Footer() {
   return (
     <footer>
-      <Container className="pb-16">
-        <div className="flex flex-col gap-10 rounded-[1.5rem] bg-orange-50 px-10 py-6 text-orange-900">
-          <div className="flex flex-col gap-10 md:flex-row">
-            <div className="flex-1">
-              <div className="flex items-center gap-1">
-                <div className="size-6 overflow-hidden">
-                  <Image
-                    src={pizzaLogo}
-                    alt=""
-                    className="size-full max-w-none -translate-x-[7.5%]"
-                  />
-                </div>
-                <span className="font-extrabold text-foreground uppercase">
-                  pizza
+      <Container className="pb-8 max-sm:px-4 sm:pb-16">
+        <div className="overflow-hidden rounded-3xl bg-secondary text-foreground dark:bg-card">
+          <div className="grid gap-6 p-5 sm:grid-cols-[3fr_2fr] sm:p-8 md:grid-cols-[1fr_1.5fr_1fr] md:items-center lg:grid-cols-[2fr_1.5fr_1fr] lg:gap-8 lg:px-10">
+            <Link
+              href={ROUTES.home}
+              aria-label="Dino Pizza — на главную"
+              className="flex items-center justify-center gap-3 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:max-md:col-span-2 md:max-lg:flex-col md:max-lg:gap-1 md:max-lg:text-center lg:justify-start lg:gap-5"
+            >
+              <Image
+                src={dinoPizzaBox}
+                alt=""
+                unoptimized
+                className="h-auto w-[45%] max-w-56 shrink-0 sm:max-lg:w-36"
+              />
+              <span className="flex flex-col gap-1.5">
+                <span className="text-xl leading-none font-black tracking-tight whitespace-nowrap sm:text-2xl lg:text-3xl">
+                  DINO PIZZA
                 </span>
-              </div>
-              <p className="font-medium tracking-[0.08px]">Пиццерия</p>
-            </div>
+                <span className="max-w-44 text-sm leading-5 font-medium text-balance text-muted-foreground sm:text-base">
+                  Доставка пиццы по всему миру
+                </span>
+              </span>
+            </Link>
 
             <FooterLinkColumn
               title="Меню"
+              listClassName="grid-cols-2"
               links={productCategories.map((category) => ({
                 label: category.title,
                 href: `/#${category.id}`,
@@ -51,24 +62,33 @@ export function Footer() {
               title="Связаться с нами"
               links={contactLinks.map((label) => ({ label, href: "#" }))}
             />
-
-            <p className="text-lg tracking-[0.09px]">
-              Доставка пиццы по всему миру
-            </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-6">
-            <ul className="flex flex-wrap gap-x-22 gap-y-2 text-sm leading-[22px] font-medium tracking-[0.07px]">
+          <div aria-hidden className="mx-3 flex h-0 items-center">
+            <div className="flex-1 border-t-2 border-dashed border-foreground/10" />
+          </div>
+
+          <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-muted-foreground">
               {legalLinks.map((label) => (
                 <li key={label}>
-                  <a href="#" className="opacity-50 hover:opacity-80">
+                  <a href="#" className="hover:underline">
                     {label}
                   </a>
                 </li>
               ))}
             </ul>
 
-            <ThemeSwitcher />
+            <div className="flex items-center justify-between gap-4">
+              <ThemeSwitcher />
+              <a
+                href="#top"
+                aria-label="Наверх"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-card-button outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <ArrowUpIcon aria-hidden weight="bold" className="size-5" />
+              </a>
+            </div>
           </div>
         </div>
       </Container>
@@ -79,13 +99,25 @@ export function Footer() {
 type FooterLinkColumnProps = {
   title: string;
   links: { label: string; href: string }[];
+  listClassName?: string;
 };
 
-function FooterLinkColumn({ title, links }: FooterLinkColumnProps) {
+function FooterLinkColumn({
+  title,
+  links,
+  listClassName,
+}: FooterLinkColumnProps) {
   return (
-    <div className="flex flex-1 flex-col gap-6">
-      <p className="text-lg tracking-[0.09px]">{title}</p>
-      <ul className="flex flex-col gap-4 text-sm leading-[22px] font-medium tracking-[0.07px]">
+    <nav aria-label={title} className="flex flex-col gap-3">
+      <Heading as="h2" size={5} weight="bold">
+        {title}
+      </Heading>
+      <ul
+        className={cn(
+          "grid gap-x-4 gap-y-2 text-sm font-medium",
+          listClassName,
+        )}
+      >
         {links.map((link) => (
           <li key={link.label}>
             <a href={link.href} className="hover:underline">
@@ -94,39 +126,6 @@ function FooterLinkColumn({ title, links }: FooterLinkColumnProps) {
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-// Visual only: the app has no theme switching yet, "light" is always selected.
-function ThemeSwitcher() {
-  return (
-    <div className="flex items-center gap-1 rounded-full border border-orange-100 p-1 text-foreground">
-      <Button
-        size="icon"
-        variant="ghost"
-        aria-label="Светлая тема"
-        aria-pressed
-        className="bg-primary hover:bg-primary/80"
-      >
-        <Sun className="size-5" />
-      </Button>
-      <Button
-        size="icon"
-        variant="ghost"
-        aria-label="Как в системе"
-        aria-pressed={false}
-      >
-        <Monitor className="size-5" />
-      </Button>
-      <Button
-        size="icon"
-        variant="ghost"
-        aria-label="Тёмная тема"
-        aria-pressed={false}
-      >
-        <MoonStar className="size-5" />
-      </Button>
-    </div>
+    </nav>
   );
 }

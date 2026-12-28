@@ -1,7 +1,7 @@
 "use client";
 
 import { Checkbox } from "@base-ui/react/checkbox";
-import { Check } from "lucide-react";
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 
 import { Text } from "@/shared/ui/text";
 
@@ -25,7 +25,7 @@ export function PaymentSaveCardCheckbox({
         className="flex size-5 shrink-0 items-center justify-center rounded-md border-[1.5px] border-border bg-background outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:border-foreground data-checked:bg-foreground data-disabled:opacity-50"
       >
         <Checkbox.Indicator className="flex text-background">
-          <Check className="size-4" />
+          <CheckIcon weight="bold" className="size-4" />
         </Checkbox.Indicator>
       </Checkbox.Root>
       <Text as="span" size="sm">

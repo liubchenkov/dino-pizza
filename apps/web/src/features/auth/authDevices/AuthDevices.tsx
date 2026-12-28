@@ -1,10 +1,9 @@
 "use client";
 
 import { Button } from "@/shared/ui/button";
-import { SectionCard } from "@/shared/ui/section-card";
+import { Heading } from "@/shared/ui/heading";
 import { Text } from "@/shared/ui/text";
 
-import { AuthDeviceGroup } from "./components/AuthDeviceGroup";
 import { AuthDeviceItem } from "./components/AuthDeviceItem";
 import { useAuthDevices } from "./useAuthDevices";
 
@@ -12,65 +11,64 @@ export function AuthDevices() {
   const { state, functions } = useAuthDevices();
 
   return (
-    <SectionCard
-      title="Устройства"
-      description="Здесь выполнен вход в ваш аккаунт. Если не узнаёте устройство, завершите его сеанс"
-    >
-      {state.currentDevice && (
-        <AuthDeviceGroup title="Это устройство">
-          <ul>
-            <AuthDeviceItem
-              device={state.currentDevice}
-              action={
-                <span className="shrink-0 rounded-full bg-orange-50 px-3 py-1 text-xs font-medium text-orange-700">
-                  Текущее
-                </span>
-              }
-            />
-          </ul>
-        </AuthDeviceGroup>
-      )}
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <Heading
+          as="h1"
+          size={2}
+          weight="bold"
+          className="text-[32px] leading-10 tracking-normal"
+        >
+          Устройства
+        </Heading>
+        <Text size="sm" weight="medium" className="text-muted-foreground">
+          Здесь выполнен вход в ваш аккаунт. Если не узнаёте устройство,
+          завершите его сеанс.
+        </Text>
+      </div>
 
-      <AuthDeviceGroup title="Другие устройства">
-        {state.hasOtherDevices ? (
-          <ul className="flex flex-col gap-2">
-            {state.otherDevices.map((device) => (
-              <AuthDeviceItem
-                key={device.id}
-                device={device}
-                action={
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => functions.revokeDevice(device.id)}
-                    className="h-9 px-4"
-                  >
-                    Выйти
-                  </Button>
-                }
-              />
-            ))}
-          </ul>
-        ) : (
-          <Text
-            size="sm"
-            weight="medium"
-            className="rounded-2xl bg-background p-4 text-muted-foreground"
-          >
-            Других активных сеансов нет
-          </Text>
+      <ul className="divide-y divide-border">
+        {state.currentDevice && (
+          <AuthDeviceItem
+            device={state.currentDevice}
+            action={
+              <span className="shrink-0 rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-soft-foreground">
+                Текущее
+              </span>
+            }
+          />
         )}
-      </AuthDeviceGroup>
+        {state.otherDevices.map((device) => (
+          <AuthDeviceItem
+            key={device.id}
+            device={device}
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => functions.revokeDevice(device.id)}
+                className="h-9 rounded-full px-4"
+              >
+                Выйти
+              </Button>
+            }
+          />
+        ))}
+      </ul>
 
-      {state.hasOtherDevices && (
+      {state.hasOtherDevices ? (
         <Button
           variant="destructive"
           onClick={functions.revokeOtherDevices}
-          className="h-13 w-full px-6 sm:w-fit"
+          className="min-h-13 w-full px-3 whitespace-normal sm:w-fit sm:px-6"
         >
           Выйти на всех других устройствах
         </Button>
+      ) : (
+        <Text size="sm" weight="medium" className="text-muted-foreground">
+          Других активных сеансов нет
+        </Text>
       )}
-    </SectionCard>
+    </section>
   );
 }

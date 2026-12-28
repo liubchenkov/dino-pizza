@@ -1,6 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import { stripePromise } from "../helpers/stripePromise";
 import { paymentsApi } from "./payments.api";
 
 export const PAYMENT_QUERIES = {
@@ -10,6 +9,7 @@ export const PAYMENT_QUERIES = {
     queryOptions({
       queryKey: [...PAYMENT_QUERIES.all(), "order", orderId] as const,
       queryFn: () => paymentsApi.getOrder(orderId),
+      gcTime: 0,
     }),
 
   orderPayment: (orderId: string) =>
@@ -21,6 +21,7 @@ export const PAYMENT_QUERIES = {
         "payment",
       ] as const,
       queryFn: () => paymentsApi.getOrderPayment(orderId),
+      gcTime: 0,
     }),
 
   savedCards: () =>
@@ -38,6 +39,7 @@ export const PAYMENT_QUERIES = {
         "intentStatus",
       ] as const,
       queryFn: async () => {
+        const { stripePromise } = await import("../helpers/stripePromise");
         const stripe = await stripePromise;
         if (!stripe) {
           throw new Error("Stripe.js failed to load");

@@ -1,4 +1,4 @@
-import { Minus, Plus } from "lucide-react";
+import { MinusIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 
 type CartItemQuantityProps = {
   quantity: number;
@@ -27,7 +27,7 @@ export function CartItemQuantity({
         onClick={onDecrease}
         className={QUANTITY_BUTTON_CLASS_NAME}
       >
-        <Minus />
+        <MinusIcon weight="bold" className="size-4 shrink-0" />
       </button>
       <span aria-live="polite" className="tabular-nums">
         {quantity}
@@ -39,7 +39,7 @@ export function CartItemQuantity({
         onClick={onIncrease}
         className={QUANTITY_BUTTON_CLASS_NAME}
       >
-        <Plus />
+        <PlusIcon weight="bold" className="size-4 shrink-0" />
       </button>
     </div>
   );

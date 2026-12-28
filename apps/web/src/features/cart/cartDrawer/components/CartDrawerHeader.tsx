@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react/ssr";
 
 import { DrawerClose, DrawerTitle } from "@/shared/ui/drawer";
 
@@ -12,7 +12,7 @@ export function CartDrawerHeader() {
         aria-label="Закрыть корзину"
         className="flex size-6 shrink-0 items-center justify-center rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <X className="size-6" />
+        <XIcon weight="bold" className="size-6" />
       </DrawerClose>
     </div>
   );

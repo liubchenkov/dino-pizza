@@ -1,5 +1,5 @@
 export { REDIRECT_PARAM, SESSION_COOKIE_NAME } from "./auth.constants";
-export { AuthDevices } from "./authDevices";
+export { AuthDevices, AuthDevicesTile } from "./authDevices";
 export { LoginForm } from "./authLogin";
 export { AuthLogoutButton } from "./authLogout";
 export { RegisterForm } from "./authRegister";

@@ -51,7 +51,14 @@ export function PaymentSuccess({ orderId }: PaymentSuccessProps) {
             weight="bold"
             className="text-[32px] leading-10 tracking-normal"
           >
-            Заказ №{state.orderNumber} готовится
+            Заказ №{state.orderNumber}{" "}
+            {state.status === "delivering"
+              ? "доставляется"
+              : state.status === "delivered"
+                ? "доставлен"
+                : state.status === "paid"
+                  ? "оплачен"
+                  : "готовится"}
           </Heading>
         </div>
 

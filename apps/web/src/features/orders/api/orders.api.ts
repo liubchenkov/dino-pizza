@@ -10,6 +10,10 @@ export class OrdersApi {
     this.http = httpClient;
   }
 
+  async cancelOrder(orderId: string): Promise<void> {
+    await this.http.post(`orders/${orderId}/cancel`);
+  }
+
   getOrders() {
     return this.http.get("orders").json<OrderResponse[]>();
   }

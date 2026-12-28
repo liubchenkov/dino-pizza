@@ -1,6 +1,7 @@
 export {
   ProductCatalog,
   ProductCategoryFilters,
+  ProductSearchButton,
   productCategories,
 } from "./productCatalog";
 export {

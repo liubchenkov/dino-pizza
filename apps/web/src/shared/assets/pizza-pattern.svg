@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="128" viewBox="0 0 360 128" fill="none" stroke="#898A92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="slice">
+      <path d="M-23-15Q0-28 23-15c6 4 2 12-4 9Q0-16-19-6c-6 3-10-5-4-9Z"/>
+      <path d="M-20-6-3 29q3 5 6 0L14 7v7a3 3 0 0 0 6 0V-6"/>
+      <circle cx="-8" cy="0" r="4"/>
+      <circle cx="7" cy="-2" r="3"/>
+      <circle cy="14" r="3.5"/>
+      <path d="m-2 4 3-2m4 7 2-1"/>
+    </g>
+    <g id="leaf">
+      <path d="M0 0q-2-19 24-19Q22 4 0 0Zm0 0 14-11"/>
+    </g>
+    <g id="mushroom">
+      <path d="M-5 0h-9q-4 0-3-5c4-17 30-17 34 0q1 5-3 5H5l2 9q1 5-4 5h-6q-5 0-4-5z"/>
+      <path d="M-10-6q1-3 5-5"/>
+    </g>
+    <path id="spark" d="M0-7Q1-1 7 0 1 1 0 7-1 1-7 0-1-1 0-7Z"/>
+  </defs>
+  <use href="#slice" transform="translate(67 45) rotate(-30)"/>
+  <use href="#mushroom" transform="translate(38 114) rotate(25)"/>
+  <use href="#leaf" transform="translate(112 106) rotate(10)"/>
+  <use href="#spark" x="119" y="46"/>
+  <use href="#leaf" transform="translate(144 8) rotate(70)"/>
+  <use href="#slice" transform="translate(182 93) rotate(27)"/>
+  <use href="#mushroom" transform="translate(216 18) rotate(-28)"/>
+  <use href="#spark" x="248" y="60"/>
+  <use href="#leaf" transform="translate(228 112) rotate(8)"/>
+  <use href="#slice" transform="translate(300 7) rotate(-35)"/>
+  <use href="#mushroom" transform="translate(285 113) rotate(23)"/>
+  <use href="#leaf" transform="translate(354 86) rotate(120)"/>
+  <use href="#spark" x="354" y="32"/>
+  <path d="m142 63 5 2m-5-14 8 5m31-19 5-6m-15 2 2-6m95 55-4 5m14-6-1 5m60 31 4 2M90 1l4 4"/>
+  <circle cx="88" cy="92" r="3"/>
+  <circle cx="202" cy="54" r="3"/>
+  <circle cx="262" cy="21" r="3"/>
+  <circle cx="327" cy="94" r="3"/>
+</svg>

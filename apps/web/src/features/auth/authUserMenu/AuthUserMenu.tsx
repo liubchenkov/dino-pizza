@@ -17,15 +17,25 @@ export function AuthUserMenu() {
 
   if (state.user === null) {
     return (
-      <Link href={ROUTES.login} className={buttonVariants({ variant: "soft" })}>
+      <Link
+        href={ROUTES.login}
+        className={buttonVariants({
+          variant: "soft",
+          className: "max-[23rem]:px-2.5",
+        })}
+      >
         Log in
       </Link>
     );
   }
 
   return (
-    <div className="flex items-center gap-4">
+    <Link
+      href={ROUTES.profile}
+      aria-label="Профиль"
+      className="flex shrink-0 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
       <AuthUserAvatar name={state.user.firstname} />
-    </div>
+    </Link>
   );
 }

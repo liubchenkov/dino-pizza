@@ -1,5 +1,7 @@
 "use client";
 
+import { Heading } from "@/shared/ui/heading";
+
 import { PaymentCardForm } from "./components/PaymentCardForm";
 import { PaymentWalletButtons } from "./components/PaymentWalletButtons";
 import {
@@ -16,6 +18,9 @@ export function PaymentMethods({ amount, ...params }: PaymentMethodsProps) {
 
   return (
     <>
+      <Heading as="h2" size={4} weight="bold" className="mb-4">
+        Способ оплаты
+      </Heading>
       <PaymentWalletButtons state={state} functions={functions} />
       <PaymentCardForm amount={amount} state={state} functions={functions} />
     </>

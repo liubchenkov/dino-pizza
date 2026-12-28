@@ -53,7 +53,7 @@ export function CartDrawer({ cart, onCheckout }: CartDrawerProps) {
         </ul>
       </div>
 
-      <div className="flex shrink-0 flex-col gap-4 bg-background p-6 shadow-[0_-1px_47.3px_0_rgba(0,0,0,0.06)]">
+      <div className="flex shrink-0 flex-col gap-4 bg-background p-6">
         <div className="flex flex-col gap-2 text-muted-foreground">
           <div className="flex items-center justify-between">
             <Text size="sm">{formatItemCount(cart.totalQuantity)}</Text>

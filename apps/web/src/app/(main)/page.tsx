@@ -1,16 +1,26 @@
 import { CartButton } from "@/features/cart";
-import { ProductCatalog, ProductCategoryFilters } from "@/features/products";
+import {
+  ProductCatalog,
+  ProductCategoryFilters,
+  ProductSearchButton,
+} from "@/features/products";
+import { StickyBar } from "@/layout/StickyBar";
 import { Container } from "@/shared/ui/container";
 
 export default function HomePage() {
   return (
-    <Container className="flex flex-col gap-12 pt-10 pb-[102px]">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <>
+      <StickyBar>
+        <ProductSearchButton />
         <ProductCategoryFilters />
         <CartButton />
-      </div>
+      </StickyBar>
 
-      <ProductCatalog />
-    </Container>
+      <div>
+        <Container className="pt-3 pb-[102px]">
+          <ProductCatalog />
+        </Container>
+      </div>
+    </>
   );
 }

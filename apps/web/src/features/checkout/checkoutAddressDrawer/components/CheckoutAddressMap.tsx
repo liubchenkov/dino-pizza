@@ -1,7 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { MapPin } from "lucide-react";
+import { MapPinIcon } from "@phosphor-icons/react/ssr";
 import { setWorkerUrl } from "maplibre-gl";
 import { AttributionControl, Map } from "react-map-gl/maplibre";
 
@@ -42,9 +42,10 @@ export function CheckoutAddressMap({
         <AttributionControl position="top-left" compact />
         <CheckoutAddressMapZoomControls />
       </Map>
-      <MapPin
+      <MapPinIcon
+        weight="fill"
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-1/2 size-10 -translate-x-1/2 -translate-y-full fill-primary text-background"
+        className="pointer-events-none absolute top-1/2 left-1/2 size-10 -translate-x-1/2 -translate-y-full text-primary"
       />
     </div>
   );

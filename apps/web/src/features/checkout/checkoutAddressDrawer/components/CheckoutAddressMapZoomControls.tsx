@@ -1,6 +1,6 @@
 "use client";
 
-import { Minus, Plus } from "lucide-react";
+import { MinusIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import { useMap } from "react-map-gl/maplibre";
 
 import { Button } from "@/shared/ui/button";
@@ -17,7 +17,7 @@ export function CheckoutAddressMapZoomControls() {
         aria-label="Приблизить"
         onClick={() => map?.zoomIn()}
       >
-        <Plus className="size-5" />
+        <PlusIcon weight="bold" className="size-5" />
       </Button>
       <Button
         type="button"
@@ -26,7 +26,7 @@ export function CheckoutAddressMapZoomControls() {
         aria-label="Отдалить"
         onClick={() => map?.zoomOut()}
       >
-        <Minus className="size-5" />
+        <MinusIcon weight="bold" className="size-5" />
       </Button>
     </div>
   );

@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react/ssr";
 
 import { Button } from "@/shared/ui/button";
 
@@ -25,7 +25,7 @@ export function CartItemRemoveButton({
       onClick={onRemove}
       className="-mr-1"
     >
-      <X className="size-4" />
+      <XIcon weight="bold" className="size-4" />
     </Button>
   );
 }
