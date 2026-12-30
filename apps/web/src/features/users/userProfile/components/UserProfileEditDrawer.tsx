@@ -55,11 +55,11 @@ export function UserProfileEditDrawer({
           </div>
 
           <UserProfileField
-            id="profile-firstname"
+            id="profile-first-name"
             label="Имя"
             autoComplete="given-name"
-            error={errors.firstname}
-            registration={form.register("firstname")}
+            error={errors.firstName}
+            registration={form.register("firstName")}
           />
           <UserProfileField
             id="profile-phone"

@@ -32,15 +32,15 @@ export function RegisterForm() {
     >
       <form noValidate onSubmit={functions.onSubmit}>
         <FieldGroup>
-          <Field data-invalid={!!errors.firstname || undefined}>
-            <FieldLabel htmlFor="firstname">Имя</FieldLabel>
+          <Field data-invalid={!!errors.firstName || undefined}>
+            <FieldLabel htmlFor="firstName">Имя</FieldLabel>
             <Input
-              id="firstname"
+              id="firstName"
               autoComplete="given-name"
-              aria-invalid={!!errors.firstname || undefined}
-              {...form.register("firstname")}
+              aria-invalid={!!errors.firstName || undefined}
+              {...form.register("firstName")}
             />
-            <FieldError errors={[errors.firstname]} />
+            <FieldError errors={[errors.firstName]} />
           </Field>
 
           <Field data-invalid={!!errors.email || undefined}>

@@ -1,15 +1,14 @@
-import { type Loaded, raw } from "@mikro-orm/core";
+import { type Loaded, LockMode, raw } from "@mikro-orm/core";
+import { EntityRepository } from "@mikro-orm/postgresql";
 import { v7 as uuidv7 } from "uuid";
-
-import { BaseRepository } from "@/database/base.repository.js";
 
 import type { CartItem } from "./cart-item.entity.js";
 import { CART_ITEM_MAX_QUANTITY } from "./cart.constants.js";
 
 export type CartItemWithProduct = Loaded<CartItem, "variant.product">;
 
-export class CartItemRepository extends BaseRepository<CartItem> {
-  findByUser(userId: string): Promise<CartItemWithProduct[]> {
+export class CartItemRepository extends EntityRepository<CartItem> {
+  findAllForUser(userId: string): Promise<CartItemWithProduct[]> {
     return this.find(
       { user: userId },
       {
@@ -19,12 +18,19 @@ export class CartItemRepository extends BaseRepository<CartItem> {
     );
   }
 
-  findOneByIdAndUser(id: string, userId: string): Promise<CartItem | null> {
+  findByIdForUser(id: string, userId: string): Promise<CartItem | null> {
     return this.findOne({ id, user: userId });
   }
 
-  async deleteByUser(userId: string): Promise<void> {
-    await this.nativeDelete({ user: userId });
+  findForCheckoutCleanup(userId: string, ids: string[]): Promise<CartItem[]> {
+    return this.find(
+      { user: userId, id: { $in: ids } },
+      {
+        lockMode: LockMode.PESSIMISTIC_WRITE,
+        orderBy: { id: "asc" },
+        refresh: true,
+      },
+    );
   }
 
   async addOrIncrement(userId: string, variantId: string): Promise<void> {

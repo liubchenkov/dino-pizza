@@ -20,8 +20,7 @@
     "db:migration:create": "mikro-orm migration:create",
     "db:migration:up": "mikro-orm migration:up",
     "db:migration:down": "mikro-orm migration:down",
-    "db:seed": "mikro-orm seeder:run",
-    "order:status": "node dist/update-order-status.js"
+    "db:seed": "mikro-orm seeder:run"
   },
   "dependencies": {
     "@dino-pizza/types": "workspace:*",

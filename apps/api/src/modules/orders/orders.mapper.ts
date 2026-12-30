@@ -5,7 +5,7 @@ import { OrderPaymentResponseDto } from "./dto/order-payment-response.dto.js";
 import { OrderResponseDto } from "./dto/order-response.dto.js";
 import { PlaceOrderResponseDto } from "./dto/place-order-response.dto.js";
 import type { Order } from "./entities/order.entity.js";
-import type { OrderWithItems } from "./order.repository.js";
+import type { OrderWithItems } from "./orders.repository.js";
 
 export class OrderMapper {
   static toResponse(order: OrderWithItems): OrderResponseDto {

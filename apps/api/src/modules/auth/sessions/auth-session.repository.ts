@@ -1,9 +1,9 @@
-import { BaseRepository } from "@/database/base.repository.js";
+import { EntityRepository } from "@mikro-orm/postgresql";
 
 import type { SessionMeta } from "../auth.types.js";
 import type { AuthSession } from "./auth-session.entity.js";
 
-export class AuthSessionRepository extends BaseRepository<AuthSession> {
+export class AuthSessionRepository extends EntityRepository<AuthSession> {
   findByRefreshTokenHash(tokenHash: string): Promise<AuthSession | null> {
     return this.findOne({
       $or: [

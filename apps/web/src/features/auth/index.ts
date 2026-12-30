@@ -5,7 +5,7 @@ export { AuthLogoutButton } from "./authLogout";
 export { RegisterForm } from "./authRegister";
 export { AuthSessionWatcher } from "./components/AuthSessionWatcher";
 export { AuthUserMenu } from "./authUserMenu";
-export { emailField, firstnameField } from "./fields.schema";
+export { emailField, firstNameField } from "./fields.schema";
 export { useCurrentUser } from "./hooks/useCurrentUser";
 export { useRedirectToLogin } from "./hooks/useRedirectToLogin";
 export { useSetCurrentUser } from "./hooks/useSetCurrentUser";

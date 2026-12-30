@@ -1,4 +1,5 @@
-import { OrderRepository } from "./order.repository.js";
+import { ORDER_DELIVERY_TRANSITIONS } from "./orders.constants.js";
+import { OrderRepository } from "./orders.repository.js";
 
 describe("OrderRepository status transitions", () => {
   const repository = Object.create(
@@ -16,7 +17,12 @@ describe("OrderRepository status transitions", () => {
     ["delivering", "delivered"],
   ] as const)("advances only from %s to %s", async (current, next) => {
     nativeUpdate.mockResolvedValue(1);
-    expect(await repository.advanceDelivery("order-1", next)).toBe(true);
+    expect(
+      await repository.advanceDelivery(
+        "order-1",
+        ORDER_DELIVERY_TRANSITIONS[next],
+      ),
+    ).toBe(true);
     expect(nativeUpdate).toHaveBeenCalledWith(
       { id: "order-1", status: current },
       { status: next },
@@ -24,14 +30,17 @@ describe("OrderRepository status transitions", () => {
   });
 
   it("reports a rejected delivery transition", async () => {
-    expect(await repository.advanceDelivery("order-1", "delivering")).toBe(
-      false,
-    );
+    expect(
+      await repository.advanceDelivery(
+        "order-1",
+        ORDER_DELIVERY_TRANSITIONS.delivering,
+      ),
+    ).toBe(false);
   });
 
   it("restricts late Stripe events to unpaid orders", async () => {
-    await expect(repository.markPaid("pi_1")).resolves.toBeNull();
-    await repository.markFailed("pi_1");
+    await expect(repository.confirmPayment("pi_1")).resolves.toBeNull();
+    await repository.markPaymentFailed("pi_1");
     const unpaid = {
       stripePaymentIntentId: "pi_1",
       status: { $in: ["pending_payment", "payment_failed"] },

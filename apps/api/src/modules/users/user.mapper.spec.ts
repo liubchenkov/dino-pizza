@@ -24,7 +24,7 @@ describe("UserMapper", () => {
   function makeUser(data: Partial<User> = {}): User {
     return orm.em.fork().create(User, {
       email: "vlad@mail.com",
-      firstname: "Vlad",
+      firstName: "Vlad",
       ...data,
     });
   }
@@ -39,9 +39,9 @@ describe("UserMapper", () => {
         Object.assign(new UserResponseDto(), {
           id: user.id,
           email: "vlad@mail.com",
-          firstname: "Vlad",
-          middlename: null,
-          lastname: null,
+          firstName: "Vlad",
+          middleName: null,
+          lastName: null,
           phone: null,
           city: null,
           avatarUrl: null,

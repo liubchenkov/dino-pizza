@@ -1,4 +1,4 @@
-import { OptionalProps, type Ref } from "@mikro-orm/core";
+import { EntityRepositoryType, OptionalProps, type Ref } from "@mikro-orm/core";
 import {
   Entity,
   ManyToOne,
@@ -8,6 +8,7 @@ import {
 } from "@mikro-orm/decorators/legacy";
 import { v7 as uuidv7 } from "uuid";
 
+import { ProductVariantRepository } from "../product-variant.repository.js";
 import { Product } from "./product.entity.js";
 
 @Unique({
@@ -15,8 +16,12 @@ import { Product } from "./product.entity.js";
   expression:
     "create unique index product_variants_product_id_size_crust_unique on product_variants (product_id, size, crust) nulls not distinct",
 })
-@Entity({ tableName: "product_variants" })
+@Entity({
+  tableName: "product_variants",
+  repository: () => ProductVariantRepository,
+})
 export class ProductVariant {
+  [EntityRepositoryType]?: ProductVariantRepository;
   [OptionalProps]?: "id" | "crust" | "protein" | "totalFat";
 
   @PrimaryKey({ type: "uuid" })

@@ -15,7 +15,7 @@ export function OrderList() {
   const hasActive = state.active.length > 0;
 
   return (
-    <div className="mx-auto w-full max-w-[880px]">
+    <>
       <Heading
         as="h1"
         size={2}
@@ -62,6 +62,6 @@ export function OrderList() {
           )}
         </>
       )}
-    </div>
+    </>
   );
 }

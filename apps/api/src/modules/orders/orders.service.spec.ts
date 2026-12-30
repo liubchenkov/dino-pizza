@@ -16,24 +16,22 @@ import type { OrderResponseDto } from "./dto/order-response.dto.js";
 import type { PlaceOrderResponseDto } from "./dto/place-order-response.dto.js";
 import type { PlaceOrderDto } from "./dto/place-order.dto.js";
 import type { Order } from "./entities/order.entity.js";
-import { OrderMapper } from "./order.mapper.js";
-import type { OrderRepository, OrderWithItems } from "./order.repository.js";
+import { OrderMapper } from "./orders.mapper.js";
+import type { OrderRepository, OrderWithItems } from "./orders.repository.js";
 import { OrdersService } from "./orders.service.js";
 
 describe("OrdersService", () => {
   const create = vi.fn();
-  const persist = vi.fn();
-  const flush = vi.fn();
-  const findOneWithItemsByIdAndUser = vi.fn();
-  const findOneByIdAndUser = vi.fn();
-  const findAllWithItemsByUser = vi.fn();
+  const findDetailsForUser = vi.fn();
+  const findByIdForUser = vi.fn();
+  const findAllForUser = vi.fn();
   const findForCancellation = vi.fn();
   const cancelPayment = vi.fn();
   const refundPayment = vi.fn();
-  const markPaid = vi.fn();
-  const markFailed = vi.fn();
+  const confirmPayment = vi.fn();
+  const markPaymentFailed = vi.fn();
   const getItemsWithProducts = vi.fn();
-  const clearCart = vi.fn();
+  const removePurchasedItems = vi.fn();
   const createPaymentIntent = vi.fn();
   const getClientSecret = vi.fn();
   const constructWebhookEvent = vi.fn();
@@ -41,16 +39,14 @@ describe("OrdersService", () => {
   const service = new OrdersService(
     {
       create,
-      persist,
-      flush,
-      findOneWithItemsByIdAndUser,
-      findOneByIdAndUser,
-      findAllWithItemsByUser,
+      findDetailsForUser,
+      findByIdForUser,
+      findAllForUser,
       findForCancellation,
-      markPaid,
-      markFailed,
+      confirmPayment,
+      markPaymentFailed,
     } as unknown as OrderRepository,
-    { getItemsWithProducts, clearCart } as unknown as CartService,
+    { getItemsWithProducts, removePurchasedItems } as unknown as CartService,
     {
       createPaymentIntent,
       cancelPayment,
@@ -79,7 +75,6 @@ describe("OrdersService", () => {
     toPlaceOrderResponse.mockReturnValue(placeOrderResponse);
     toPaymentResponse.mockReturnValue(paymentResponse);
     create.mockReturnValue(order);
-    persist.mockReturnValue({ flush });
     createPaymentIntent.mockResolvedValue({
       paymentIntentId: "pi_1",
       clientSecret: "pi_1_secret",
@@ -102,7 +97,7 @@ describe("OrdersService", () => {
       }),
     };
 
-    return { quantity, variant };
+    return { id: "cart-" + name, quantity, variant };
   };
 
   const dto: PlaceOrderDto = {
@@ -112,7 +107,11 @@ describe("OrdersService", () => {
   };
 
   describe("placeOrder", () => {
-    it("snapshots the cart into an order and saves it once", async () => {
+    beforeEach(() => {
+      transactional.mockImplementation((work: () => Promise<void>) => work());
+    });
+
+    it("snapshots the cart into an order and removes the ordered items from the cart", async () => {
       const margherita = makeCartItem(
         "Margherita",
         "small",
@@ -144,6 +143,7 @@ describe("OrdersService", () => {
         totalPrice: 1999 * 2 + 4199,
         items: [
           {
+            cartItemId: margherita.id,
             variant: margherita.variant,
             name: "Margherita",
             size: "small",
@@ -152,6 +152,7 @@ describe("OrdersService", () => {
             quantity: 2,
           },
           {
+            cartItemId: pepperoni.id,
             variant: pepperoni.variant,
             name: "Pepperoni",
             size: "large",
@@ -164,8 +165,11 @@ describe("OrdersService", () => {
       expect(createPaymentIntent).toHaveBeenCalledWith(
         expect.objectContaining({ saveCard: false }),
       );
-      expect(persist).toHaveBeenCalledWith(order);
-      expect(flush).toHaveBeenCalledOnce();
+      expect(transactional).toHaveBeenCalledOnce();
+      expect(removePurchasedItems).toHaveBeenCalledExactlyOnceWith("user-1", [
+        expect.objectContaining({ cartItemId: margherita.id, quantity: 2 }),
+        expect.objectContaining({ cartItemId: pepperoni.id, quantity: 1 }),
+      ]);
       expect(toPlaceOrderResponse).toHaveBeenCalledWith(order);
     });
 
@@ -214,7 +218,7 @@ describe("OrdersService", () => {
 
       expect(create).not.toHaveBeenCalled();
       expect(createPaymentIntent).not.toHaveBeenCalled();
-      expect(flush).not.toHaveBeenCalled();
+      expect(transactional).not.toHaveBeenCalled();
     });
 
     it("throws 400 for a total below the minimum and saves nothing", async () => {
@@ -227,16 +231,16 @@ describe("OrdersService", () => {
       );
 
       expect(createPaymentIntent).not.toHaveBeenCalled();
-      expect(flush).not.toHaveBeenCalled();
+      expect(transactional).not.toHaveBeenCalled();
     });
 
     it("creates a payment intent for the order total and stores its id on the order", async () => {
       getItemsWithProducts.mockResolvedValue([
         makeCartItem("Margherita", "small", null, 1999, 2),
       ]);
-      let flushedIntentId: string | null = null;
-      flush.mockImplementation(() => {
-        flushedIntentId = order.stripePaymentIntentId;
+      let savedIntentId: string | null = null;
+      transactional.mockImplementation(() => {
+        savedIntentId = order.stripePaymentIntentId;
       });
 
       await service.placeOrder("user-1", {
@@ -251,11 +255,10 @@ describe("OrdersService", () => {
         amount: 1999 * 2,
         saveCard: true,
       });
-      expect(persist).toHaveBeenCalledWith(order);
-      expect(flushedIntentId).toBe("pi_1");
+      expect(savedIntentId).toBe("pi_1");
     });
 
-    it("saves nothing when Stripe fails to create the payment intent", async () => {
+    it("saves nothing and keeps the cart when Stripe fails to create the payment intent", async () => {
       getItemsWithProducts.mockResolvedValue([
         makeCartItem("Margherita", "small", null, 1999, 1),
       ]);
@@ -265,8 +268,7 @@ describe("OrdersService", () => {
         "Stripe is down",
       );
 
-      expect(persist).not.toHaveBeenCalled();
-      expect(flush).not.toHaveBeenCalled();
+      expect(transactional).not.toHaveBeenCalled();
     });
 
     it("accepts a total exactly at the minimum", async () => {
@@ -276,21 +278,21 @@ describe("OrdersService", () => {
 
       await service.placeOrder("user-1", dto);
 
-      expect(flush).toHaveBeenCalledOnce();
+      expect(transactional).toHaveBeenCalledOnce();
     });
   });
 
   describe("getOrders", () => {
     it("maps all orders of the user", async () => {
       const found = [{ id: "order-1" }] as OrderWithItems[];
-      findAllWithItemsByUser.mockResolvedValue(found);
+      findAllForUser.mockResolvedValue(found);
       toResponseArray.mockReturnValue([orderResponse]);
 
       await expect(service.getOrders("user-1")).resolves.toStrictEqual([
         orderResponse,
       ]);
 
-      expect(findAllWithItemsByUser).toHaveBeenCalledWith("user-1");
+      expect(findAllForUser).toHaveBeenCalledWith("user-1");
       expect(toResponseArray).toHaveBeenCalledWith(found);
     });
   });
@@ -298,21 +300,18 @@ describe("OrdersService", () => {
   describe("getOrder", () => {
     it("maps the user's own order", async () => {
       const found = { id: "order-1" } as OrderWithItems;
-      findOneWithItemsByIdAndUser.mockResolvedValue(found);
+      findDetailsForUser.mockResolvedValue(found);
 
       await expect(service.getOrder("user-1", "order-1")).resolves.toBe(
         orderResponse,
       );
 
-      expect(findOneWithItemsByIdAndUser).toHaveBeenCalledWith(
-        "order-1",
-        "user-1",
-      );
+      expect(findDetailsForUser).toHaveBeenCalledWith("order-1", "user-1");
       expect(toResponse).toHaveBeenCalledWith(found);
     });
 
     it("throws 404 for an order that is not the user's", async () => {
-      findOneWithItemsByIdAndUser.mockResolvedValue(null);
+      findDetailsForUser.mockResolvedValue(null);
 
       await expect(service.getOrder("user-1", "order-1")).rejects.toThrow(
         NotFoundException,
@@ -357,7 +356,7 @@ describe("OrdersService", () => {
       expect(order.status).toBe("cancelled");
     });
 
-    it.each(["delivering", "delivered", "paid"] as const)(
+    it.each(["delivering", "delivered"] as const)(
       "rejects cancellation for a %s order",
       async (status) => {
         order.status = status;
@@ -392,20 +391,20 @@ describe("OrdersService", () => {
 
     it("returns the amount and a fresh client secret for the stored intent", async () => {
       const found = makeStoredOrder();
-      findOneByIdAndUser.mockResolvedValue(found);
+      findByIdForUser.mockResolvedValue(found);
       getClientSecret.mockResolvedValue("pi_stored_secret");
 
       await expect(service.getOrderPayment("user-1", "order-1")).resolves.toBe(
         paymentResponse,
       );
 
-      expect(findOneByIdAndUser).toHaveBeenCalledWith("order-1", "user-1");
+      expect(findByIdForUser).toHaveBeenCalledWith("order-1", "user-1");
       expect(getClientSecret).toHaveBeenCalledWith("pi_stored");
       expect(toPaymentResponse).toHaveBeenCalledWith(found, "pi_stored_secret");
     });
 
     it("lets the user retry after a failed payment", async () => {
-      findOneByIdAndUser.mockResolvedValue(
+      findByIdForUser.mockResolvedValue(
         makeStoredOrder({ status: "payment_failed" }),
       );
       getClientSecret.mockResolvedValue("pi_stored_secret");
@@ -416,7 +415,7 @@ describe("OrdersService", () => {
     });
 
     it("throws 404 for an order that is not the user's", async () => {
-      findOneByIdAndUser.mockResolvedValue(null);
+      findByIdForUser.mockResolvedValue(null);
 
       await expect(
         service.getOrderPayment("user-1", "order-1"),
@@ -426,7 +425,7 @@ describe("OrdersService", () => {
     });
 
     it("does not issue a client secret after cancellation", async () => {
-      findOneByIdAndUser.mockResolvedValue(
+      findByIdForUser.mockResolvedValue(
         makeStoredOrder({ status: "cancelled" }),
       );
       await expect(
@@ -436,7 +435,9 @@ describe("OrdersService", () => {
     });
 
     it("throws 409 for an order that is already paid", async () => {
-      findOneByIdAndUser.mockResolvedValue(makeStoredOrder({ status: "paid" }));
+      findByIdForUser.mockResolvedValue(
+        makeStoredOrder({ status: "preparing" }),
+      );
 
       await expect(
         service.getOrderPayment("user-1", "order-1"),
@@ -446,7 +447,7 @@ describe("OrdersService", () => {
     });
 
     it("throws 500 for an order without a payment intent", async () => {
-      findOneByIdAndUser.mockResolvedValue(
+      findByIdForUser.mockResolvedValue(
         makeStoredOrder({ stripePaymentIntentId: null }),
       );
 
@@ -469,12 +470,6 @@ describe("OrdersService", () => {
         },
       }) as unknown as Stripe.Event;
 
-    beforeEach(() => {
-      transactional.mockImplementation((callback: () => Promise<unknown>) =>
-        callback(),
-      );
-    });
-
     it("verifies the event with the raw body and the signature", async () => {
       constructWebhookEvent.mockReturnValue(makeEvent("customer.created"));
 
@@ -492,57 +487,43 @@ describe("OrdersService", () => {
         service.handlePaymentWebhook(rawBody, signature),
       ).rejects.toThrow(BadRequestException);
 
-      expect(markPaid).not.toHaveBeenCalled();
-      expect(markFailed).not.toHaveBeenCalled();
+      expect(confirmPayment).not.toHaveBeenCalled();
+      expect(markPaymentFailed).not.toHaveBeenCalled();
     });
 
-    it("marks the order paid and clears the cart in one transaction", async () => {
+    it("confirms the payment without touching the cart", async () => {
       constructWebhookEvent.mockReturnValue(
         makeEvent("payment_intent.succeeded"),
       );
-      markPaid.mockResolvedValue("user-1");
+      confirmPayment.mockResolvedValue(order);
 
       await service.handlePaymentWebhook(rawBody, signature);
 
-      expect(transactional).toHaveBeenCalledOnce();
-      expect(markPaid).toHaveBeenCalledWith("pi_1");
-      expect(clearCart).toHaveBeenCalledWith("user-1");
+      expect(confirmPayment).toHaveBeenCalledWith("pi_1");
+      expect(removePurchasedItems).not.toHaveBeenCalled();
     });
 
-    it("writes nothing outside the transaction callback", async () => {
+    it("accepts a repeated success event", async () => {
       constructWebhookEvent.mockReturnValue(
         makeEvent("payment_intent.succeeded"),
       );
-      transactional.mockResolvedValue(undefined);
+      confirmPayment.mockResolvedValue(null);
 
-      await service.handlePaymentWebhook(rawBody, signature);
-
-      expect(markPaid).not.toHaveBeenCalled();
-      expect(clearCart).not.toHaveBeenCalled();
+      await expect(
+        service.handlePaymentWebhook(rawBody, signature),
+      ).resolves.toBeUndefined();
     });
 
-    it("does not clear the cart again for a repeated success event", async () => {
-      constructWebhookEvent.mockReturnValue(
-        makeEvent("payment_intent.succeeded"),
-      );
-      markPaid.mockResolvedValue(null);
-
-      await service.handlePaymentWebhook(rawBody, signature);
-
-      expect(markPaid).toHaveBeenCalledWith("pi_1");
-      expect(clearCart).not.toHaveBeenCalled();
-    });
-
-    it("marks the order failed for a failed payment and keeps the cart", async () => {
+    it("records a failed payment for a failed payment and keeps the cart", async () => {
       constructWebhookEvent.mockReturnValue(
         makeEvent("payment_intent.payment_failed"),
       );
 
       await service.handlePaymentWebhook(rawBody, signature);
 
-      expect(markFailed).toHaveBeenCalledWith("pi_1");
-      expect(markPaid).not.toHaveBeenCalled();
-      expect(clearCart).not.toHaveBeenCalled();
+      expect(markPaymentFailed).toHaveBeenCalledWith("pi_1");
+      expect(confirmPayment).not.toHaveBeenCalled();
+      expect(removePurchasedItems).not.toHaveBeenCalled();
     });
 
     it("ignores other event types", async () => {
@@ -552,10 +533,9 @@ describe("OrdersService", () => {
         service.handlePaymentWebhook(rawBody, signature),
       ).resolves.toBeUndefined();
 
-      expect(transactional).not.toHaveBeenCalled();
-      expect(markPaid).not.toHaveBeenCalled();
-      expect(markFailed).not.toHaveBeenCalled();
-      expect(clearCart).not.toHaveBeenCalled();
+      expect(confirmPayment).not.toHaveBeenCalled();
+      expect(markPaymentFailed).not.toHaveBeenCalled();
+      expect(removePurchasedItems).not.toHaveBeenCalled();
     });
   });
 });

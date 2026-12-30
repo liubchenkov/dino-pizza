@@ -15,10 +15,13 @@ import { Order } from "./order.entity.js";
 @Check({ expression: "quantity > 0" })
 @Entity({ tableName: "order_items" })
 export class OrderItem {
-  [OptionalProps]?: "id" | "crust";
+  [OptionalProps]?: "id" | "crust" | "cartItemId";
 
   @PrimaryKey({ type: "uuid" })
   id: string = uuidv7();
+
+  @Property({ type: "uuid", nullable: true })
+  cartItemId: string | null = null;
 
   @ManyToOne(() => Order, { ref: true, index: true, deleteRule: "cascade" })
   order: Ref<Order>;

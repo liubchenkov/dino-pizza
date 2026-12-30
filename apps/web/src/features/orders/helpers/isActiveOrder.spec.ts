@@ -13,7 +13,7 @@ describe("isActiveOrder", () => {
     },
   );
 
-  it.each<OrderStatus>(["paid", "payment_failed", "delivered", "cancelled"])(
+  it.each<OrderStatus>(["payment_failed", "delivered", "cancelled"])(
     "puts a %s order into history",
     (status) => {
       expect(isActiveOrder(makeOrder(status))).toBe(false);

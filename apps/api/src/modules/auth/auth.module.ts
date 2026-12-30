@@ -11,9 +11,9 @@ import { AuthCookies } from "./auth-cookies.js";
 import { AuthController } from "./auth.controller.js";
 import { AuthService } from "./auth.service.js";
 import { AuthGuard } from "./guards/auth.guard.js";
-import { JwtStrategy } from "./jwt/jwt.strategy.js";
 import { PasswordService } from "./password/password.service.js";
 import { AuthSession } from "./sessions/auth-session.entity.js";
+import { AuthSessionService } from "./sessions/auth-session.service.js";
 
 @Module({
   imports: [
@@ -37,7 +37,7 @@ import { AuthSession } from "./sessions/auth-session.entity.js";
   providers: [
     AuthService,
     PasswordService,
-    JwtStrategy,
+    AuthSessionService,
     AuthCookies,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],

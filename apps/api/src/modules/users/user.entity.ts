@@ -19,8 +19,8 @@ export class User {
   [EntityRepositoryType]?: UserRepository;
   [OptionalProps]?:
     | "id"
-    | "middlename"
-    | "lastname"
+    | "middleName"
+    | "lastName"
     | "phone"
     | "city"
     | "avatarUrl"
@@ -32,14 +32,14 @@ export class User {
   @PrimaryKey({ type: "uuid" })
   id: string = uuidv7();
 
-  @Property({ type: "string" })
-  firstname: string;
+  @Property({ type: "string", fieldName: "firstname" })
+  firstName: string;
 
-  @Property({ type: "string", nullable: true })
-  middlename: string | null = null;
+  @Property({ type: "string", fieldName: "middlename", nullable: true })
+  middleName: string | null = null;
 
-  @Property({ type: "string", nullable: true })
-  lastname: string | null = null;
+  @Property({ type: "string", fieldName: "lastname", nullable: true })
+  lastName: string | null = null;
 
   @Property({ type: "string", nullable: true })
   phone: string | null = null;

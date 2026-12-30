@@ -110,7 +110,7 @@ describe("OrderList", () => {
     expect(html).not.toContain("/checkout/");
   });
 
-  it.each(["delivering", "delivered", "cancelled", "paid"] as const)(
+  it.each(["delivering", "delivered", "cancelled"] as const)(
     "hides both actions for %s",
     (status) => {
       const html = render([order(status)], true);

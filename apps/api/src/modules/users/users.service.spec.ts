@@ -1,4 +1,5 @@
 import { UniqueConstraintViolationException } from "@mikro-orm/core";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { ConflictException, NotFoundException } from "@nestjs/common";
 
 import type { SaveAddressDto } from "./dto/save-address.dto.js";
@@ -10,20 +11,24 @@ import type { UserRepository } from "./user.repository.js";
 import { UsersService } from "./users.service.js";
 
 describe("UsersService", () => {
+  const findByEmail = vi.fn();
+  const findByEmailWithPasswordHash = vi.fn();
   const findOne = vi.fn();
   const create = vi.fn();
   const flush = vi.fn();
-  const persist = vi.fn(() => ({ flush }));
-  const service = new UsersService({
-    findOne,
-    create,
-    persist,
-  } as unknown as UserRepository);
+  const service = new UsersService(
+    { flush } as unknown as EntityManager,
+    {
+      findByEmail,
+      findByEmailWithPasswordHash,
+      findOne,
+      create,
+    } as unknown as UserRepository,
+  );
   const toResponse = vi.spyOn(UserMapper, "toResponse");
 
   beforeEach(() => {
     vi.resetAllMocks();
-    persist.mockImplementation(() => ({ flush }));
   });
 
   describe("getById", () => {
@@ -63,14 +68,14 @@ describe("UsersService", () => {
   describe("findByEmail", () => {
     it("looks up by normalized email", async () => {
       const user = { id: "user-1" } as User;
-      findOne.mockResolvedValue(user);
+      findByEmail.mockResolvedValue(user);
 
       await expect(service.findByEmail("  Vlad@Mail.COM ")).resolves.toBe(user);
-      expect(findOne).toHaveBeenCalledWith({ email: "vlad@mail.com" });
+      expect(findByEmail).toHaveBeenCalledWith("vlad@mail.com");
     });
 
     it("returns null when the user does not exist", async () => {
-      findOne.mockResolvedValue(null);
+      findByEmail.mockResolvedValue(null);
 
       await expect(service.findByEmail("missing@mail.com")).resolves.toBeNull();
     });
@@ -79,19 +84,16 @@ describe("UsersService", () => {
   describe("findByEmailWithPasswordHash", () => {
     it("looks up by normalized email and loads the lazy password hash", async () => {
       const user = { id: "user-1", passwordHash: "hash" } as User;
-      findOne.mockResolvedValue(user);
+      findByEmailWithPasswordHash.mockResolvedValue(user);
 
       await expect(
         service.findByEmailWithPasswordHash("  Vlad@Mail.COM "),
       ).resolves.toBe(user);
-      expect(findOne).toHaveBeenCalledWith(
-        { email: "vlad@mail.com" },
-        { populate: ["passwordHash"] },
-      );
+      expect(findByEmailWithPasswordHash).toHaveBeenCalledWith("vlad@mail.com");
     });
 
     it("returns null when the user does not exist", async () => {
-      findOne.mockResolvedValue(null);
+      findByEmailWithPasswordHash.mockResolvedValue(null);
 
       await expect(
         service.findByEmailWithPasswordHash("missing@mail.com"),
@@ -108,16 +110,15 @@ describe("UsersService", () => {
         service.create({
           email: " Vlad@Mail.com ",
           passwordHash: "hash",
-          firstname: "  Vlad ",
+          firstName: "  Vlad ",
         }),
       ).resolves.toBe(user);
 
       expect(create).toHaveBeenCalledWith({
         email: "vlad@mail.com",
         passwordHash: "hash",
-        firstname: "Vlad",
+        firstName: "Vlad",
       });
-      expect(persist).toHaveBeenCalledWith(user);
       expect(flush).toHaveBeenCalledOnce();
     });
 
@@ -131,7 +132,7 @@ describe("UsersService", () => {
         service.create({
           email: "vlad@mail.com",
           passwordHash: "hash",
-          firstname: "Vlad",
+          firstName: "Vlad",
         }),
       ).rejects.toThrow(ConflictException);
     });
@@ -145,7 +146,7 @@ describe("UsersService", () => {
         service.create({
           email: "vlad@mail.com",
           passwordHash: "hash",
-          firstname: "Vlad",
+          firstName: "Vlad",
         }),
       ).rejects.toBe(dbError);
     });
@@ -155,7 +156,7 @@ describe("UsersService", () => {
     it("updates the profile, saves and returns the response", async () => {
       const user = {
         id: "user-1",
-        firstname: "Alice",
+        firstName: "Alice",
         email: "alice@mail.com",
         phone: null,
       } as User;
@@ -165,7 +166,7 @@ describe("UsersService", () => {
 
       await expect(
         service.updateProfile("user-1", {
-          firstname: "Bob",
+          firstName: "Bob",
           email: " Bob@Mail.COM ",
           phone: "+7 913 123 45 67",
         }),
@@ -173,11 +174,10 @@ describe("UsersService", () => {
 
       expect(findOne).toHaveBeenCalledWith({ id: "user-1" });
       expect(user).toMatchObject({
-        firstname: "Bob",
+        firstName: "Bob",
         email: "bob@mail.com",
         phone: "+7 913 123 45 67",
       });
-      expect(persist).toHaveBeenCalledWith(user);
       expect(flush).toHaveBeenCalledOnce();
       expect(toResponse).toHaveBeenCalledWith(user);
     });
@@ -188,7 +188,7 @@ describe("UsersService", () => {
       toResponse.mockReturnValue({ id: "user-1" } as UserResponseDto);
 
       await service.updateProfile("user-1", {
-        firstname: "Alice",
+        firstName: "Alice",
         email: "alice@mail.com",
       });
 
@@ -203,7 +203,7 @@ describe("UsersService", () => {
 
       await expect(
         service.updateProfile("user-1", {
-          firstname: "Alice",
+          firstName: "Alice",
           email: "taken@mail.com",
         }),
       ).rejects.toThrow(ConflictException);
@@ -216,7 +216,7 @@ describe("UsersService", () => {
 
       await expect(
         service.updateProfile("user-1", {
-          firstname: "Alice",
+          firstName: "Alice",
           email: "alice@mail.com",
         }),
       ).rejects.toBe(dbError);
@@ -227,7 +227,7 @@ describe("UsersService", () => {
 
       await expect(
         service.updateProfile("missing", {
-          firstname: "Alice",
+          firstName: "Alice",
           email: "alice@mail.com",
         }),
       ).rejects.toThrow(NotFoundException);
@@ -261,7 +261,6 @@ describe("UsersService", () => {
       expect(user.address).toStrictEqual(
         Object.assign(new SavedAddress(), dto),
       );
-      expect(persist).toHaveBeenCalledWith(user);
       expect(flush).toHaveBeenCalledOnce();
       expect(toResponse).toHaveBeenCalledWith(user);
     });

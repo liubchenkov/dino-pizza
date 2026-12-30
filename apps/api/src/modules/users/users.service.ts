@@ -1,4 +1,8 @@
-import { Loaded, UniqueConstraintViolationException } from "@mikro-orm/core";
+import {
+  type Loaded,
+  UniqueConstraintViolationException,
+} from "@mikro-orm/core";
+import { EntityManager } from "@mikro-orm/postgresql";
 import {
   ConflictException,
   Injectable,
@@ -17,12 +21,15 @@ export type CreateUserInput = {
   email: string;
   /** `null` for users without a password (OAuth, passkeys). */
   passwordHash: string | null;
-  firstname: string;
+  firstName: string;
 };
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly users: UserRepository) {}
+  constructor(
+    private readonly em: EntityManager,
+    private readonly users: UserRepository,
+  ) {}
 
   async getById(id: string): Promise<User> {
     const user = await this.findById(id);
@@ -34,36 +41,33 @@ export class UsersService {
     return user;
   }
 
-  async findByEmail(email: string): Promise<User | null> {
-    return this.users.findOne({ email: normalizeEmail(email) });
+  findByEmail(email: string): Promise<User | null> {
+    return this.users.findByEmail(normalizeEmail(email));
   }
 
-  async findByEmailWithPasswordHash(
+  findByEmailWithPasswordHash(
     email: string,
   ): Promise<Loaded<User, "passwordHash"> | null> {
-    return this.users.findOne(
-      { email: normalizeEmail(email) },
-      { populate: ["passwordHash"] },
-    );
+    return this.users.findByEmailWithPasswordHash(normalizeEmail(email));
   }
 
-  async findById(id: string): Promise<User | null> {
+  findById(id: string): Promise<User | null> {
     return this.users.findOne({ id });
   }
 
   async create({
     email,
     passwordHash,
-    firstname,
+    firstName,
   }: CreateUserInput): Promise<User> {
     const user = this.users.create({
       email: normalizeEmail(email),
       passwordHash,
-      firstname: firstname.trim(),
+      firstName: firstName.trim(),
     });
 
     try {
-      await this.users.persist(user).flush();
+      await this.em.flush();
     } catch (error) {
       if (error instanceof UniqueConstraintViolationException) {
         throw new ConflictException("Email already registered");
@@ -80,12 +84,12 @@ export class UsersService {
   ): Promise<UserResponseDto> {
     const user = await this.getById(userId);
 
-    user.firstname = dto.firstname;
+    user.firstName = dto.firstName;
     user.email = normalizeEmail(dto.email);
     user.phone = dto.phone ?? null;
 
     try {
-      await this.users.persist(user).flush();
+      await this.em.flush();
     } catch (error) {
       if (error instanceof UniqueConstraintViolationException) {
         throw new ConflictException("Email already registered");
@@ -115,7 +119,7 @@ export class UsersService {
       courierComment: dto.courierComment ?? null,
     });
 
-    await this.users.persist(user).flush();
+    await this.em.flush();
 
     return UserMapper.toResponse(user);
   }

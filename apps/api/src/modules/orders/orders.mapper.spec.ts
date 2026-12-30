@@ -11,8 +11,8 @@ import { OrderPaymentResponseDto } from "./dto/order-payment-response.dto.js";
 import { OrderResponseDto } from "./dto/order-response.dto.js";
 import { PlaceOrderResponseDto } from "./dto/place-order-response.dto.js";
 import { Order } from "./entities/order.entity.js";
-import { OrderMapper } from "./order.mapper.js";
-import type { OrderWithItems } from "./order.repository.js";
+import { OrderMapper } from "./orders.mapper.js";
+import type { OrderWithItems } from "./orders.repository.js";
 
 describe("OrderMapper", () => {
   let orm: MikroORM;
@@ -33,7 +33,7 @@ describe("OrderMapper", () => {
     },
   ): OrderWithItems {
     const em = orm.em.fork();
-    const user = em.create(User, { firstname: "Alice", email: "a@mail.com" });
+    const user = em.create(User, { firstName: "Alice", email: "a@mail.com" });
     const product = em.create(Product, {
       category: "pizza",
       name: "Margherita",

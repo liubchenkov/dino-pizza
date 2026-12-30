@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { SavedCardResponseDto } from "./dto/saved-card-response.dto.js";
-import { PaymentsMapper } from "./payments.mapper.js";
+import { PaymentMapper } from "./payment.mapper.js";
 import type { StripeCardPaymentMethod } from "./payments.types.js";
 
 const cardPaymentMethod = (id: string): StripeCardPaymentMethod =>
@@ -19,11 +19,11 @@ const cardPaymentMethod = (id: string): StripeCardPaymentMethod =>
     },
   }) as unknown as StripeCardPaymentMethod;
 
-describe("PaymentsMapper", () => {
+describe("PaymentMapper", () => {
   describe("toSavedCardResponse", () => {
     it("returns exactly the id, brand, last 4 digits and expiry", () => {
       expect(
-        PaymentsMapper.toSavedCardResponse(cardPaymentMethod("pm_1")),
+        PaymentMapper.toSavedCardResponse(cardPaymentMethod("pm_1")),
       ).toStrictEqual(
         Object.assign(new SavedCardResponseDto(), {
           id: "pm_1",
@@ -38,7 +38,7 @@ describe("PaymentsMapper", () => {
 
   describe("toSavedCardResponseArray", () => {
     it("maps every payment method in order", () => {
-      const result = PaymentsMapper.toSavedCardResponseArray([
+      const result = PaymentMapper.toSavedCardResponseArray([
         cardPaymentMethod("pm_1"),
         cardPaymentMethod("pm_2"),
       ]);

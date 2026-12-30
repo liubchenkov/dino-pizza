@@ -71,7 +71,7 @@ export function useUserProfileEditDrawer({
 
 function getUserProfileValues(user: User): UserProfileValues {
   return {
-    firstname: user.firstname,
+    firstName: user.firstName,
     email: user.email,
     phone: user.phone ?? "",
   };

@@ -5,7 +5,7 @@ import type { Request } from "express";
 import { Public } from "@/common/decorators/public.decorator.js";
 
 import { SESSION_COOKIE_NAME } from "../auth.constants.js";
-import type { JwtStrategy } from "../jwt/jwt.strategy.js";
+import type { AuthSessionService } from "../sessions/auth-session.service.js";
 import { AuthGuard } from "./auth.guard.js";
 
 // Real classes with real decorators: the guard reads @Public() through the
@@ -42,7 +42,7 @@ describe("AuthGuard", () => {
   const authenticate = vi.fn();
   const guard = new AuthGuard(new Reflector(), {
     authenticate,
-  } as unknown as JwtStrategy);
+  } as unknown as AuthSessionService);
 
   const auth = { userId: "user-1", sessionId: "session-1" };
 
@@ -79,7 +79,7 @@ describe("AuthGuard", () => {
     // cookie-parser turns `sid=j:{...}` into an object
     ["the cookie is not a string", { [SESSION_COOKIE_NAME]: { a: 1 } }],
   ])(
-    "rejects with 401 when %s, without asking the strategy",
+    "rejects with 401 when %s, without asking the session service",
     async (_case, cookies) => {
       const context = protectedRoute({ cookies });
 
@@ -90,7 +90,7 @@ describe("AuthGuard", () => {
     },
   );
 
-  it("rejects with 401 when the strategy does not recognize the token", async () => {
+  it("rejects with 401 when the session service does not recognize the token", async () => {
     authenticate.mockResolvedValue(null);
     const context = protectedRoute(withToken("unknown-token"));
 

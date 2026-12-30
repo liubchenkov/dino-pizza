@@ -1,13 +1,14 @@
 import { type Loaded, LockMode } from "@mikro-orm/core";
-
-import { BaseRepository } from "@/database/base.repository.js";
+import { EntityRepository } from "@mikro-orm/postgresql";
 
 import type { Order } from "./entities/order.entity.js";
+import { ORDER_UNPAID_STATUSES } from "./orders.constants.js";
+import type { OrderDeliveryTransition } from "./orders.types.js";
 
 export type OrderWithItems = Loaded<Order, "items.variant.product">;
 
-export class OrderRepository extends BaseRepository<Order> {
-  findOneByIdAndUser(id: string, userId: string): Promise<Order | null> {
+export class OrderRepository extends EntityRepository<Order> {
+  findByIdForUser(id: string, userId: string): Promise<Order | null> {
     return this.findOne({ id, user: userId });
   }
 
@@ -21,7 +22,7 @@ export class OrderRepository extends BaseRepository<Order> {
     );
   }
 
-  findOneWithItemsByIdAndUser(
+  findDetailsForUser(
     id: string,
     userId: string,
   ): Promise<OrderWithItems | null> {
@@ -34,7 +35,7 @@ export class OrderRepository extends BaseRepository<Order> {
     );
   }
 
-  findAllWithItemsByUser(userId: string): Promise<OrderWithItems[]> {
+  findAllForUser(userId: string): Promise<OrderWithItems[]> {
     return this.find(
       { user: userId },
       {
@@ -46,21 +47,20 @@ export class OrderRepository extends BaseRepository<Order> {
 
   async advanceDelivery(
     id: string,
-    next: "delivering" | "delivered",
+    { from, to }: OrderDeliveryTransition,
   ): Promise<boolean> {
-    const current = next === "delivering" ? "preparing" : "delivering";
     const updated = await this.nativeUpdate(
-      { id, status: current },
-      { status: next },
+      { id, status: from },
+      { status: to },
     );
     return updated === 1;
   }
 
-  async markPaid(paymentIntentId: string): Promise<string | null> {
+  async confirmPayment(paymentIntentId: string): Promise<Order | null> {
     const updatedCount = await this.nativeUpdate(
       {
         stripePaymentIntentId: paymentIntentId,
-        status: { $in: ["pending_payment", "payment_failed"] },
+        status: { $in: ORDER_UNPAID_STATUSES },
       },
       { status: "preparing", paidAt: new Date() },
     );
@@ -68,17 +68,14 @@ export class OrderRepository extends BaseRepository<Order> {
       return null;
     }
 
-    const order = await this.findOneOrFail({
-      stripePaymentIntentId: paymentIntentId,
-    });
-    return order.user.id;
+    return this.findOneOrFail({ stripePaymentIntentId: paymentIntentId });
   }
 
-  async markFailed(paymentIntentId: string): Promise<void> {
+  async markPaymentFailed(paymentIntentId: string): Promise<void> {
     await this.nativeUpdate(
       {
         stripePaymentIntentId: paymentIntentId,
-        status: { $in: ["pending_payment", "payment_failed"] },
+        status: { $in: ORDER_UNPAID_STATUSES },
       },
       { status: "payment_failed" },
     );

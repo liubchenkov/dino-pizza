@@ -3,7 +3,7 @@ import { plainToInstance } from "class-transformer";
 import { SavedCardResponseDto } from "./dto/saved-card-response.dto.js";
 import type { StripeCardPaymentMethod } from "./payments.types.js";
 
-export class PaymentsMapper {
+export class PaymentMapper {
   static toSavedCardResponse(
     paymentMethod: StripeCardPaymentMethod,
   ): SavedCardResponseDto {
@@ -26,7 +26,7 @@ export class PaymentsMapper {
     paymentMethods: StripeCardPaymentMethod[],
   ): SavedCardResponseDto[] {
     return paymentMethods.map((paymentMethod) =>
-      PaymentsMapper.toSavedCardResponse(paymentMethod),
+      PaymentMapper.toSavedCardResponse(paymentMethod),
     );
   }
 }

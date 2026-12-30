@@ -1,3 +1,4 @@
+import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JsonWebTokenError, JwtService } from "@nestjs/jwt";
@@ -11,26 +12,27 @@ import type {
   SessionMeta,
   SessionToken,
 } from "../auth.types.js";
-import type { AuthSession } from "../sessions/auth-session.entity.js";
-import { AuthSessionRepository } from "../sessions/auth-session.repository.js";
 import {
   type AccessTokenPayload,
   generateRefreshToken,
   hashToken,
   isAccessTokenPayload,
-} from "./jwt.helpers.js";
+} from "../jwt.helpers.js";
+import type { AuthSession } from "./auth-session.entity.js";
+import { AuthSessionRepository } from "./auth-session.repository.js";
 
 const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const REUSE_GRACE_MS = 10 * 1000;
 
 @Injectable()
-export class JwtStrategy {
-  private readonly logger = new Logger(JwtStrategy.name);
+export class AuthSessionService {
+  private readonly logger = new Logger(AuthSessionService.name);
 
   constructor(
     private readonly jwt: JwtService,
     private readonly config: ConfigService<EnvironmentVariables, true>,
+    private readonly em: EntityManager,
     private readonly sessions: AuthSessionRepository,
   ) {}
 
@@ -47,7 +49,7 @@ export class JwtStrategy {
       refreshTokenHash: hashToken(refresh.token),
       expiresAt: refresh.expiresAt,
     });
-    await this.sessions.flush();
+    await this.em.flush();
 
     return { access: await this.issueAccessToken(session, now), refresh };
   }
@@ -114,7 +116,7 @@ export class JwtStrategy {
     }
 
     session.revokedAt = new Date(now);
-    await this.sessions.flush();
+    await this.em.flush();
     this.logger.warn(
       `Refresh token reuse detected, session ${session.id} revoked`,
     );
@@ -128,7 +130,7 @@ export class JwtStrategy {
     if (!session || session.revokedAt) return;
 
     session.revokedAt = new Date();
-    await this.sessions.flush();
+    await this.em.flush();
   }
 
   private async issueAccessToken(

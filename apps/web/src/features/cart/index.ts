@@ -3,4 +3,4 @@ export { CartAddButton } from "./cartAddButton";
 export { CartButton } from "./cartDrawer";
 export { CartItemInlineRow } from "./components/CartItemInlineRow";
 export { useCart } from "./hooks/useCart";
-export { useSetEmptyCart } from "./hooks/useSetEmptyCart";
+export { useMarkCartStale } from "./hooks/useMarkCartStale";

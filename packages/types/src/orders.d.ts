@@ -26,7 +26,6 @@ export interface OrderPaymentResponse {
 
 export type OrderStatus =
   | "pending_payment"
-  | "paid"
   | "payment_failed"
   | "preparing"
   | "delivering"

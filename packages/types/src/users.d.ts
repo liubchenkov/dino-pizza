@@ -15,9 +15,9 @@ export interface SavedAddressResponse {
 export interface UserResponse {
   id: string;
   email: string;
-  firstname: string;
-  middlename: string | null;
-  lastname: string | null;
+  firstName: string;
+  middleName: string | null;
+  lastName: string | null;
   phone: string | null;
   city: string | null;
   avatarUrl: string | null;
@@ -40,7 +40,7 @@ export interface SaveAddressRequest {
 
 /** PUT /api/users/me/profile */
 export interface UpdateProfileRequest {
-  firstname: string;
+  firstName: string;
   email: string;
   phone?: string;
 }

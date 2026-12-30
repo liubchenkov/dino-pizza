@@ -1,3 +1,4 @@
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { NotFoundException } from "@nestjs/common";
 
 import type { ProductsService } from "@/modules/products/products.service.js";
@@ -12,21 +13,20 @@ import { CartService } from "./cart.service.js";
 import type { CartResponseDto } from "./dto/cart-response.dto.js";
 
 describe("CartService", () => {
-  const findByUser = vi.fn();
-  const findOneByIdAndUser = vi.fn();
+  const findAllForUser = vi.fn();
+  const findByIdForUser = vi.fn();
   const addOrIncrement = vi.fn();
-  const deleteByUser = vi.fn();
+  const findForCheckoutCleanup = vi.fn();
   const flush = vi.fn();
   const remove = vi.fn();
   const assertVariantExists = vi.fn();
   const service = new CartService(
+    { flush, remove } as unknown as EntityManager,
     {
-      findByUser,
-      findOneByIdAndUser,
+      findAllForUser,
+      findByIdForUser,
       addOrIncrement,
-      deleteByUser,
-      flush,
-      remove,
+      findForCheckoutCleanup,
     } as unknown as CartItemRepository,
     { assertVariantExists } as unknown as ProductsService,
   );
@@ -48,11 +48,11 @@ describe("CartService", () => {
   describe("getCart", () => {
     it("maps the user's items with their totals", async () => {
       const items = [makeItem(1999, 2), makeItem(3099, 1)];
-      findByUser.mockResolvedValue(items);
+      findAllForUser.mockResolvedValue(items);
 
       await expect(service.getCart("user-1")).resolves.toBe(response);
 
-      expect(findByUser).toHaveBeenCalledWith("user-1");
+      expect(findAllForUser).toHaveBeenCalledWith("user-1");
       expect(toResponse).toHaveBeenCalledWith(items, {
         totalQuantity: 3,
         totalPrice: 1999 * 2 + 3099,
@@ -60,7 +60,7 @@ describe("CartService", () => {
     });
 
     it("returns zero totals for an empty cart", async () => {
-      findByUser.mockResolvedValue([]);
+      findAllForUser.mockResolvedValue([]);
 
       await service.getCart("user-1");
 
@@ -74,11 +74,11 @@ describe("CartService", () => {
   describe("getItemsWithProducts", () => {
     it("returns the user's item entities without mapping them", async () => {
       const items = [makeItem(1999, 2)];
-      findByUser.mockResolvedValue(items);
+      findAllForUser.mockResolvedValue(items);
 
       await expect(service.getItemsWithProducts("user-1")).resolves.toBe(items);
 
-      expect(findByUser).toHaveBeenCalledWith("user-1");
+      expect(findAllForUser).toHaveBeenCalledWith("user-1");
       expect(toResponse).not.toHaveBeenCalled();
     });
   });
@@ -86,7 +86,7 @@ describe("CartService", () => {
   describe("addItem", () => {
     it("adds the chosen variant and returns the cart", async () => {
       assertVariantExists.mockResolvedValue(undefined);
-      findByUser.mockResolvedValue([]);
+      findAllForUser.mockResolvedValue([]);
 
       await expect(
         service.addItem("user-1", { variantId: "variant-1" }),
@@ -110,20 +110,20 @@ describe("CartService", () => {
   describe("updateItem", () => {
     it("sets the quantity of the user's own item", async () => {
       const item = { quantity: 1 } as CartItem;
-      findOneByIdAndUser.mockResolvedValue(item);
-      findByUser.mockResolvedValue([]);
+      findByIdForUser.mockResolvedValue(item);
+      findAllForUser.mockResolvedValue([]);
 
       await expect(
         service.updateItem("user-1", "item-1", { quantity: 5 }),
       ).resolves.toBe(response);
 
-      expect(findOneByIdAndUser).toHaveBeenCalledWith("item-1", "user-1");
+      expect(findByIdForUser).toHaveBeenCalledWith("item-1", "user-1");
       expect(item.quantity).toBe(5);
       expect(flush).toHaveBeenCalledOnce();
     });
 
     it("throws 404 for an item that is not in the user's cart", async () => {
-      findOneByIdAndUser.mockResolvedValue(null);
+      findByIdForUser.mockResolvedValue(null);
 
       await expect(
         service.updateItem("user-1", "item-1", { quantity: 5 }),
@@ -136,20 +136,20 @@ describe("CartService", () => {
   describe("removeItem", () => {
     it("removes the user's own item", async () => {
       const item = { id: "item-1" } as CartItem;
-      findOneByIdAndUser.mockResolvedValue(item);
-      findByUser.mockResolvedValue([]);
+      findByIdForUser.mockResolvedValue(item);
+      findAllForUser.mockResolvedValue([]);
 
       await expect(service.removeItem("user-1", "item-1")).resolves.toBe(
         response,
       );
 
-      expect(findOneByIdAndUser).toHaveBeenCalledWith("item-1", "user-1");
+      expect(findByIdForUser).toHaveBeenCalledWith("item-1", "user-1");
       expect(remove).toHaveBeenCalledWith(item);
       expect(flush).toHaveBeenCalledOnce();
     });
 
     it("throws 404 for an item that is not in the user's cart", async () => {
-      findOneByIdAndUser.mockResolvedValue(null);
+      findByIdForUser.mockResolvedValue(null);
 
       await expect(service.removeItem("user-1", "item-1")).rejects.toThrow(
         NotFoundException,
@@ -159,11 +159,32 @@ describe("CartService", () => {
     });
   });
 
-  describe("clearCart", () => {
-    it("deletes all items of the user", async () => {
-      await service.clearCart("user-1");
+  describe("removePurchasedItems", () => {
+    it("removes purchased rows but keeps extra units added after checkout", async () => {
+      const original = { id: "item-1", quantity: 2 };
+      const increased = { id: "item-2", quantity: 5 };
+      findForCheckoutCleanup.mockResolvedValue([original, increased]);
+      await service.removePurchasedItems("user-1", [
+        { cartItemId: "item-1", quantity: 2 },
+        { cartItemId: "item-2", quantity: 3 },
+        { cartItemId: "removed", quantity: 1 },
+      ]);
+      expect(findForCheckoutCleanup).toHaveBeenCalledExactlyOnceWith("user-1", [
+        "item-1",
+        "item-2",
+        "removed",
+      ]);
+      expect(remove).toHaveBeenCalledExactlyOnceWith(original);
+      expect(increased.quantity).toBe(2);
+      expect(flush).not.toHaveBeenCalled();
+    });
 
-      expect(deleteByUser).toHaveBeenCalledExactlyOnceWith("user-1");
+    it("leaves the cart alone for orders placed before cart item IDs were stored", async () => {
+      await service.removePurchasedItems("user-1", [
+        { cartItemId: null, quantity: 1 },
+      ]);
+      expect(findForCheckoutCleanup).not.toHaveBeenCalled();
+      expect(remove).not.toHaveBeenCalled();
     });
   });
 });

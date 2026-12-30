@@ -1,11 +1,11 @@
 import { z } from "zod";
 
-import { emailField, firstnameField } from "@/features/auth";
+import { emailField, firstNameField } from "@/features/auth";
 
 const PHONE_PATTERN = /^\+?[\d\s()-]{7,20}$/;
 
 export const userProfileSchema = z.object({
-  firstname: firstnameField,
+  firstName: firstNameField,
   email: emailField,
   phone: z
     .string()

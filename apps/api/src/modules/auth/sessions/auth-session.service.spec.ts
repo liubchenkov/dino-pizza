@@ -1,3 +1,4 @@
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { Logger } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
@@ -5,10 +6,10 @@ import { JwtService } from "@nestjs/jwt";
 import type { EnvironmentVariables } from "@/config/env.validation.js";
 
 import type { RefreshedTokens, SessionMeta } from "../auth.types.js";
-import type { AuthSession } from "../sessions/auth-session.entity.js";
-import type { AuthSessionRepository } from "../sessions/auth-session.repository.js";
-import { hashToken } from "./jwt.helpers.js";
-import { JwtStrategy } from "./jwt.strategy.js";
+import { hashToken } from "../jwt.helpers.js";
+import type { AuthSession } from "./auth-session.entity.js";
+import type { AuthSessionRepository } from "./auth-session.repository.js";
+import { AuthSessionService } from "./auth-session.service.js";
 
 const SECRET = "unit-test-secret-that-is-at-least-32-chars";
 const NOW = new Date("2026-11-22T12:00:00Z");
@@ -32,7 +33,7 @@ const at = (offsetMs: number) => new Date(NOW.getTime() + offsetMs);
 const CURRENT_HASH = hashToken("current-token");
 const PREVIOUS_HASH = hashToken("previous-token");
 
-describe("JwtStrategy", () => {
+describe("AuthSessionService", () => {
   const create = vi.fn();
   const flush = vi.fn();
   const findOne = vi.fn();
@@ -42,14 +43,14 @@ describe("JwtStrategy", () => {
   const warn = vi.spyOn(Logger.prototype, "warn");
 
   const jwt = createJwtService();
-  const strategy = new JwtStrategy(
+  const service = new AuthSessionService(
     jwt,
     {
       get: (key: keyof EnvironmentVariables) => env[key],
     } as unknown as ConfigService<EnvironmentVariables, true>,
+    { flush } as unknown as EntityManager,
     {
       create,
-      flush,
       findOne,
       findByRefreshTokenHash,
       rotateRefreshToken,
@@ -92,7 +93,7 @@ describe("JwtStrategy", () => {
     it("creates a session with only the hash of the refresh token", async () => {
       create.mockReturnValue(sessionOf());
 
-      const { refresh } = await strategy.createSession("user-1", meta);
+      const { refresh } = await service.createSession("user-1", meta);
 
       expect(create).toHaveBeenCalledWith({
         user: "user-1",
@@ -107,7 +108,7 @@ describe("JwtStrategy", () => {
     it("issues an access token pointing to the session", async () => {
       create.mockReturnValue(sessionOf());
 
-      const { access } = await strategy.createSession("user-1", meta);
+      const { access } = await service.createSession("user-1", meta);
 
       const payload = await jwt.verifyAsync<Record<string, unknown>>(
         access.token,
@@ -120,7 +121,7 @@ describe("JwtStrategy", () => {
       create.mockReturnValue(sessionOf());
       flush.mockRejectedValue(new Error("db down"));
 
-      await expect(strategy.createSession("user-1", meta)).rejects.toThrow(
+      await expect(service.createSession("user-1", meta)).rejects.toThrow(
         "db down",
       );
     });
@@ -130,7 +131,7 @@ describe("JwtStrategy", () => {
     it("returns the user and the session of a valid token", async () => {
       const token = await jwt.signAsync({ sub: "user-1", sid: "session-1" });
 
-      await expect(strategy.authenticate(token)).resolves.toStrictEqual({
+      await expect(service.authenticate(token)).resolves.toStrictEqual({
         userId: "user-1",
         sessionId: "session-1",
       });
@@ -142,18 +143,18 @@ describe("JwtStrategy", () => {
         sid: "session-1",
       });
 
-      await expect(strategy.authenticate(token)).resolves.toBeNull();
+      await expect(service.authenticate(token)).resolves.toBeNull();
     });
 
     it("rejects an expired token", async () => {
       const token = await jwt.signAsync({ sub: "user-1", sid: "session-1" });
       vi.setSystemTime(at(16 * MINUTE_MS));
 
-      await expect(strategy.authenticate(token)).resolves.toBeNull();
+      await expect(service.authenticate(token)).resolves.toBeNull();
     });
 
     it("rejects a garbage string", async () => {
-      await expect(strategy.authenticate("not-a-jwt")).resolves.toBeNull();
+      await expect(service.authenticate("not-a-jwt")).resolves.toBeNull();
     });
 
     it.each([
@@ -162,7 +163,7 @@ describe("JwtStrategy", () => {
     ])("rejects a signed token without %s", async (_claim, payload) => {
       const token = await jwt.signAsync(payload);
 
-      await expect(strategy.authenticate(token)).resolves.toBeNull();
+      await expect(service.authenticate(token)).resolves.toBeNull();
     });
   });
 
@@ -170,7 +171,7 @@ describe("JwtStrategy", () => {
     it("looks the session up by the token hash", async () => {
       findByRefreshTokenHash.mockResolvedValue(null);
 
-      await strategy.refresh("current-token", meta);
+      await service.refresh("current-token", meta);
 
       expect(findByRefreshTokenHash).toHaveBeenCalledWith(CURRENT_HASH);
     });
@@ -178,7 +179,7 @@ describe("JwtStrategy", () => {
     it("rejects an unknown token", async () => {
       findByRefreshTokenHash.mockResolvedValue(null);
 
-      await expect(strategy.refresh("current-token", meta)).resolves.toBeNull();
+      await expect(service.refresh("current-token", meta)).resolves.toBeNull();
       expect(rotateRefreshToken).not.toHaveBeenCalled();
     });
 
@@ -188,7 +189,7 @@ describe("JwtStrategy", () => {
     ])("rejects without rotating when $reason", async ({ session }) => {
       findByRefreshTokenHash.mockResolvedValue(sessionOf(session));
 
-      await expect(strategy.refresh("current-token", meta)).resolves.toBeNull();
+      await expect(service.refresh("current-token", meta)).resolves.toBeNull();
       expect(rotateRefreshToken).not.toHaveBeenCalled();
     });
 
@@ -196,7 +197,7 @@ describe("JwtStrategy", () => {
       findByRefreshTokenHash.mockResolvedValue(sessionOf());
       rotateRefreshToken.mockResolvedValue(true);
 
-      const tokens = await strategy.refresh("current-token", meta);
+      const tokens = await service.refresh("current-token", meta);
 
       const newToken = tokens?.refresh?.token ?? "";
       expect(newToken).toMatch(/^[\w-]{43}$/);
@@ -221,7 +222,7 @@ describe("JwtStrategy", () => {
       findByRefreshTokenHash.mockResolvedValue(sessionOf());
       rotateRefreshToken.mockResolvedValue(false);
 
-      const tokens = await strategy.refresh("current-token", meta);
+      const tokens = await service.refresh("current-token", meta);
 
       expect(tokens?.refresh).toBeNull();
       await expect(accessPayloadOf(tokens)).resolves.toMatchObject({
@@ -234,7 +235,7 @@ describe("JwtStrategy", () => {
       const session = sessionOf({ rotatedAt: at(-5_000) });
       findByRefreshTokenHash.mockResolvedValue(session);
 
-      const tokens = await strategy.refresh("previous-token", meta);
+      const tokens = await service.refresh("previous-token", meta);
 
       expect(tokens?.refresh).toBeNull();
       await expect(accessPayloadOf(tokens)).resolves.toMatchObject({
@@ -248,9 +249,7 @@ describe("JwtStrategy", () => {
       const session = sessionOf({ rotatedAt: at(-10_000) });
       findByRefreshTokenHash.mockResolvedValue(session);
 
-      await expect(
-        strategy.refresh("previous-token", meta),
-      ).resolves.toBeNull();
+      await expect(service.refresh("previous-token", meta)).resolves.toBeNull();
       expect(session.revokedAt).toStrictEqual(NOW);
       expect(flush).toHaveBeenCalled();
       expect(rotateRefreshToken).not.toHaveBeenCalled();
@@ -263,7 +262,7 @@ describe("JwtStrategy", () => {
       const session = sessionOf();
       findOne.mockResolvedValue(session);
 
-      await strategy.revoke("session-1");
+      await service.revoke("session-1");
 
       expect(findOne).toHaveBeenCalledWith({ id: "session-1" });
       expect(session.revokedAt).toStrictEqual(NOW);
@@ -275,7 +274,7 @@ describe("JwtStrategy", () => {
       const session = sessionOf({ revokedAt });
       findOne.mockResolvedValue(session);
 
-      await strategy.revoke("session-1");
+      await service.revoke("session-1");
 
       expect(session.revokedAt).toBe(revokedAt);
       expect(flush).not.toHaveBeenCalled();
@@ -284,7 +283,7 @@ describe("JwtStrategy", () => {
     it("does nothing for an unknown session", async () => {
       findOne.mockResolvedValue(null);
 
-      await expect(strategy.revoke("session-1")).resolves.toBeUndefined();
+      await expect(service.revoke("session-1")).resolves.toBeUndefined();
       expect(flush).not.toHaveBeenCalled();
     });
   });

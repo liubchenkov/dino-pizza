@@ -10,13 +10,13 @@ import type { Request } from "express";
 import { IS_PUBLIC_KEY } from "@/common/decorators/public.decorator.js";
 
 import { SESSION_COOKIE_NAME } from "../auth.constants.js";
-import { JwtStrategy } from "../jwt/jwt.strategy.js";
+import { AuthSessionService } from "../sessions/auth-session.service.js";
 
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly jwtStrategy: JwtStrategy,
+    private readonly authSessionService: AuthSessionService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -31,13 +31,13 @@ export class AuthGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<Request>();
 
-    const token: unknown = request.cookies[SESSION_COOKIE_NAME];
+    const token = request.cookies[SESSION_COOKIE_NAME];
 
     if (typeof token !== "string") {
       throw new UnauthorizedException("Authentication required");
     }
 
-    const auth = await this.jwtStrategy.authenticate(token);
+    const auth = await this.authSessionService.authenticate(token);
 
     if (!auth) {
       throw new UnauthorizedException("Authentication required");

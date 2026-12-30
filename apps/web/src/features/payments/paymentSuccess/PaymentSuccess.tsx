@@ -56,9 +56,7 @@ export function PaymentSuccess({ orderId }: PaymentSuccessProps) {
               ? "доставляется"
               : state.status === "delivered"
                 ? "доставлен"
-                : state.status === "paid"
-                  ? "оплачен"
-                  : "готовится"}
+                : "готовится"}
           </Heading>
         </div>
 

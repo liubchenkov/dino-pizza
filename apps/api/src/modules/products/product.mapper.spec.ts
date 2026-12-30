@@ -5,6 +5,7 @@ import { createOrmConfig } from "@/database/orm.config.js";
 import { ProductDetailsResponseDto } from "./dto/product-details-response.dto.js";
 import { ProductResponseDto } from "./dto/product-response.dto.js";
 import { ProductVariantResponseDto } from "./dto/product-variant-response.dto.js";
+import { ProductVariant } from "./entities/product-variant.entity.js";
 import { Product } from "./entities/product.entity.js";
 import { ProductMapper } from "./product.mapper.js";
 
@@ -90,30 +91,32 @@ describe("ProductMapper", () => {
 
   describe("toDetailsResponse", () => {
     it("returns the menu fields with the variants", () => {
-      const product = orm.em.fork().create(Product, {
-        category: "pizza",
-        name: "Margherita",
-        description: "Tomato sauce, mozzarella",
-        img: "https://cdn.example.com/margherita.png",
-        sodium: "500 mg",
-        priceFrom: 1999,
+      const product = makeProduct();
+      const nutrition = {
+        volume: 0,
+        weight: 310,
+        calories: 250,
+        carbohydrates: 30,
+      };
+      const em = orm.em.fork();
+      const small = em.create(ProductVariant, {
+        ...nutrition,
+        product,
+        size: "small",
+        crust: "crust_traditional",
+        price: 1999,
+        img: "https://cdn.example.com/small.png",
       });
-      const result = ProductMapper.toDetailsResponse(product, [
-        {
-          id: "variant-1",
-          size: "small",
-          crust: "crust_traditional",
-          price: 1999,
-          img: "https://cdn.example.com/small.png",
-        },
-        {
-          id: "variant-2",
-          size: "large",
-          crust: "crust_thin",
-          price: 4199,
-          img: "https://cdn.example.com/large-thin.png",
-        },
-      ]);
+      const large = em.create(ProductVariant, {
+        ...nutrition,
+        product,
+        size: "large",
+        crust: "crust_thin",
+        price: 4199,
+        img: "https://cdn.example.com/large-thin.png",
+      });
+
+      const result = ProductMapper.toDetailsResponse(product, [small, large]);
 
       expect(result).toStrictEqual(
         Object.assign(new ProductDetailsResponseDto(), {
@@ -129,14 +132,14 @@ describe("ProductMapper", () => {
           isHit: false,
           variants: [
             Object.assign(new ProductVariantResponseDto(), {
-              id: "variant-1",
+              id: small.id,
               size: "small",
               crust: "crust_traditional",
               price: 1999,
               img: "https://cdn.example.com/small.png",
             }),
             Object.assign(new ProductVariantResponseDto(), {
-              id: "variant-2",
+              id: large.id,
               size: "large",
               crust: "crust_thin",
               price: 4199,

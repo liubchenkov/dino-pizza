@@ -1,13 +1,13 @@
-import { BaseRepository } from "@/database/base.repository.js";
+import { EntityRepository } from "@mikro-orm/postgresql";
 
 import type { PaymentCustomer } from "./payment-customer.entity.js";
 
-export class PaymentCustomerRepository extends BaseRepository<PaymentCustomer> {
-  findOneByUser(userId: string): Promise<PaymentCustomer | null> {
+export class PaymentCustomerRepository extends EntityRepository<PaymentCustomer> {
+  findByUserId(userId: string): Promise<PaymentCustomer | null> {
     return this.findOne({ user: userId });
   }
 
-  findOneByUserOrFail(userId: string): Promise<PaymentCustomer> {
+  findByUserIdOrFail(userId: string): Promise<PaymentCustomer> {
     return this.findOneOrFail({ user: userId });
   }
 
