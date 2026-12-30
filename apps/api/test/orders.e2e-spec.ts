@@ -1,3 +1,4 @@
+import type { OrderStatus } from "@dino-pizza/types";
 import { MikroORM } from "@mikro-orm/postgresql";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -8,6 +9,7 @@ import type { App } from "supertest/types.js";
 import { AppModule } from "@/app.module.js";
 import { configureApp } from "@/app.setup.js";
 import { Order } from "@/modules/orders/entities/order.entity.js";
+import { OrdersService } from "@/modules/orders/orders.service.js";
 import { ProductVariant } from "@/modules/products/entities/product-variant.entity.js";
 import { Product } from "@/modules/products/entities/product.entity.js";
 
@@ -394,6 +396,64 @@ describe("Orders (e2e)", () => {
       const updated = await orm.em.fork().findOneOrFail(Order, orderId);
       expect(updated.status).toBe("preparing");
       expect(updated.paidAt).toBeInstanceOf(Date);
+    });
+  });
+
+  describe("delivery progress", () => {
+    const now = new Date("2026-12-30T12:00:00.000Z");
+
+    const orderPaidMinutesAgo = async (
+      status: OrderStatus,
+      minutes: number,
+    ): Promise<string> => {
+      const cookie = await loggedIn();
+      const { variantId } = await seedProduct("Margherita", 1999);
+      await addToCart(cookie, variantId);
+      const placed = await placeOrder(cookie).expect(201);
+      const orderId: string = placed.body.orderId;
+      await orm.em
+        .fork()
+        .nativeUpdate(
+          Order,
+          { id: orderId },
+          { status, paidAt: new Date(now.getTime() - minutes * 60_000) },
+        );
+
+      return orderId;
+    };
+
+    const statusAfterAdvance = async (
+      orderId: string,
+    ): Promise<OrderStatus> => {
+      await app.get(OrdersService).advanceDeliveries(now);
+      const order = await orm.em.fork().findOneOrFail(Order, orderId);
+
+      return order.status;
+    };
+
+    it.each([
+      ["preparing", 4, "preparing"],
+      ["preparing", 5, "delivering"],
+      ["delivering", 9, "delivering"],
+      ["delivering", 10, "delivered"],
+      ["pending_payment", 20, "pending_payment"],
+      ["payment_failed", 20, "payment_failed"],
+      ["cancelled", 20, "cancelled"],
+      ["delivered", 20, "delivered"],
+    ] as const)(
+      "moves a %s order paid %i minutes ago to %s",
+      async (status, minutes, expected) => {
+        const orderId = await orderPaidMinutesAgo(status, minutes);
+
+        await expect(statusAfterAdvance(orderId)).resolves.toBe(expected);
+      },
+    );
+
+    it("moves an overdue order one status per run", async () => {
+      const orderId = await orderPaidMinutesAgo("preparing", 20);
+
+      await expect(statusAfterAdvance(orderId)).resolves.toBe("delivering");
+      await expect(statusAfterAdvance(orderId)).resolves.toBe("delivered");
     });
   });
 

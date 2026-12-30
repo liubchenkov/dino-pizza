@@ -13,30 +13,26 @@ describe("OrderRepository status transitions", () => {
   });
 
   it.each([
-    ["preparing", "delivering"],
-    ["delivering", "delivered"],
-  ] as const)("advances only from %s to %s", async (current, next) => {
-    nativeUpdate.mockResolvedValue(1);
-    expect(
-      await repository.advanceDelivery(
-        "order-1",
-        ORDER_DELIVERY_TRANSITIONS[next],
-      ),
-    ).toBe(true);
-    expect(nativeUpdate).toHaveBeenCalledWith(
-      { id: "order-1", status: current },
-      { status: next },
-    );
-  });
+    ["preparing", "delivering", "2026-12-30T11:55:00.000Z"],
+    ["delivering", "delivered", "2026-12-30T11:50:00.000Z"],
+  ] as const)(
+    "advances every due order from %s to %s",
+    async (from, to, paidBefore) => {
+      nativeUpdate.mockResolvedValue(3);
 
-  it("reports a rejected delivery transition", async () => {
-    expect(
-      await repository.advanceDelivery(
-        "order-1",
-        ORDER_DELIVERY_TRANSITIONS.delivering,
-      ),
-    ).toBe(false);
-  });
+      await expect(
+        repository.advanceDueDeliveries(
+          ORDER_DELIVERY_TRANSITIONS[to],
+          new Date("2026-12-30T12:00:00.000Z"),
+        ),
+      ).resolves.toBe(3);
+
+      expect(nativeUpdate).toHaveBeenCalledExactlyOnceWith(
+        { status: from, paidAt: { $lte: new Date(paidBefore) } },
+        { status: to },
+      );
+    },
+  );
 
   it("restricts late Stripe events to unpaid orders", async () => {
     await expect(repository.confirmPayment("pi_1")).resolves.toBeNull();

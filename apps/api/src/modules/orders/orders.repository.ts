@@ -7,6 +7,8 @@ import type { OrderDeliveryTransition } from "./orders.types.js";
 
 export type OrderWithItems = Loaded<Order, "items.variant.product">;
 
+const MINUTE_MS = 60 * 1000;
+
 export class OrderRepository extends EntityRepository<Order> {
   findByIdForUser(id: string, userId: string): Promise<Order | null> {
     return this.findOne({ id, user: userId });
@@ -45,17 +47,19 @@ export class OrderRepository extends EntityRepository<Order> {
     );
   }
 
-  async advanceDelivery(
-    id: string,
-    { from, to }: OrderDeliveryTransition,
-  ): Promise<boolean> {
-    const updated = await this.nativeUpdate(
-      { id, status: from },
+  async advanceDueDeliveries(
+    { from, to, minutesAfterPayment }: OrderDeliveryTransition,
+    now: Date,
+  ): Promise<number> {
+    const paidBefore = new Date(
+      now.getTime() - minutesAfterPayment * MINUTE_MS,
+    );
+
+    return this.nativeUpdate(
+      { status: from, paidAt: { $lte: paidBefore } },
       { status: to },
     );
-    return updated === 1;
   }
-
   async confirmPayment(paymentIntentId: string): Promise<Order | null> {
     const updatedCount = await this.nativeUpdate(
       {

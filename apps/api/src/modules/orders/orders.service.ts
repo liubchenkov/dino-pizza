@@ -19,6 +19,7 @@ import type { PlaceOrderResponseDto } from "./dto/place-order-response.dto.js";
 import type { PlaceOrderDto } from "./dto/place-order.dto.js";
 import { canCancelOrder } from "./helpers/canCancelOrder.helper.js";
 import {
+  ORDER_DELIVERY_TRANSITIONS,
   ORDER_MIN_TOTAL_PRICE,
   ORDER_UNPAID_STATUSES,
 } from "./orders.constants.js";
@@ -166,6 +167,24 @@ export class OrdersService {
     );
 
     return OrderMapper.toPaymentResponse(order, clientSecret);
+  }
+
+  async advanceDeliveries(now = new Date()): Promise<void> {
+    const deliveredCount = await this.orders.advanceDueDeliveries(
+      ORDER_DELIVERY_TRANSITIONS.delivered,
+      now,
+    );
+    const deliveringCount = await this.orders.advanceDueDeliveries(
+      ORDER_DELIVERY_TRANSITIONS.delivering,
+      now,
+    );
+
+    if (deliveredCount > 0 || deliveringCount > 0) {
+      this.logger.log(
+        { deliveredCount, deliveringCount },
+        "Deliveries advanced",
+      );
+    }
   }
 
   async handlePaymentWebhook(

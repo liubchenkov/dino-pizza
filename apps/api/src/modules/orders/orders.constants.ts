@@ -17,6 +17,9 @@ export const ORDER_UNPAID_STATUSES: OrderStatus[] = [
 export const ORDER_MIN_TOTAL_PRICE = 200;
 
 export const ORDER_DELIVERY_TRANSITIONS = {
-  delivering: { from: "preparing", to: "delivering" },
-  delivered: { from: "delivering", to: "delivered" },
-} as const satisfies Record<string, { from: OrderStatus; to: OrderStatus }>;
+  delivering: { from: "preparing", to: "delivering", minutesAfterPayment: 5 },
+  delivered: { from: "delivering", to: "delivered", minutesAfterPayment: 10 },
+} as const satisfies Record<
+  string,
+  { from: OrderStatus; to: OrderStatus; minutesAfterPayment?: number }
+>;

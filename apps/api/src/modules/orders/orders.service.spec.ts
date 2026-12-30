@@ -4,6 +4,7 @@ import {
   ConflictException,
   GoneException,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import type Stripe from "stripe";
@@ -16,6 +17,7 @@ import type { OrderResponseDto } from "./dto/order-response.dto.js";
 import type { PlaceOrderResponseDto } from "./dto/place-order-response.dto.js";
 import type { PlaceOrderDto } from "./dto/place-order.dto.js";
 import type { Order } from "./entities/order.entity.js";
+import { ORDER_DELIVERY_TRANSITIONS } from "./orders.constants.js";
 import { OrderMapper } from "./orders.mapper.js";
 import type { OrderRepository, OrderWithItems } from "./orders.repository.js";
 import { OrdersService } from "./orders.service.js";
@@ -30,6 +32,7 @@ describe("OrdersService", () => {
   const refundPayment = vi.fn();
   const confirmPayment = vi.fn();
   const markPaymentFailed = vi.fn();
+  const advanceDueDeliveries = vi.fn();
   const getItemsWithProducts = vi.fn();
   const removePurchasedItems = vi.fn();
   const createPaymentIntent = vi.fn();
@@ -45,6 +48,7 @@ describe("OrdersService", () => {
       findForCancellation,
       confirmPayment,
       markPaymentFailed,
+      advanceDueDeliveries,
     } as unknown as OrderRepository,
     { getItemsWithProducts, removePurchasedItems } as unknown as CartService,
     {
@@ -376,6 +380,46 @@ describe("OrdersService", () => {
         "Refund failed",
       );
       expect(order.status).toBe("preparing");
+    });
+  });
+
+  describe("advanceDeliveries", () => {
+    const now = new Date("2026-12-30T12:00:00.000Z");
+    const log = vi.spyOn(Logger.prototype, "log");
+
+    it("completes deliveries before starting new ones", async () => {
+      advanceDueDeliveries.mockResolvedValue(0);
+
+      await service.advanceDeliveries(now);
+
+      expect(advanceDueDeliveries.mock.calls).toStrictEqual([
+        [ORDER_DELIVERY_TRANSITIONS.delivered, now],
+        [ORDER_DELIVERY_TRANSITIONS.delivering, now],
+      ]);
+    });
+
+    it("logs nothing when no order is due", async () => {
+      advanceDueDeliveries.mockResolvedValue(0);
+
+      await service.advanceDeliveries(now);
+
+      expect(log).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { deliveredCount: 2, deliveringCount: 0 },
+      { deliveredCount: 0, deliveringCount: 3 },
+    ])("logs the number of advanced orders: %o", async (counts) => {
+      advanceDueDeliveries
+        .mockResolvedValueOnce(counts.deliveredCount)
+        .mockResolvedValueOnce(counts.deliveringCount);
+
+      await service.advanceDeliveries(now);
+
+      expect(log).toHaveBeenCalledExactlyOnceWith(
+        counts,
+        "Deliveries advanced",
+      );
     });
   });
 
