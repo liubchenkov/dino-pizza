@@ -4,9 +4,12 @@ import { BasketIcon } from "@phosphor-icons/react/ssr";
 
 import { formatPrice } from "@/shared/lib/formatPrice";
 import { Button } from "@/shared/ui/button";
-import { Drawer, DrawerTrigger } from "@/shared/ui/drawer";
+import { Drawer, DrawerContent, DrawerTrigger } from "@/shared/ui/drawer";
+import { LoaderGate } from "@/shared/ui/loader-gate";
 
-import { CartDrawer } from "./components/CartDrawer";
+import { CartDrawerContent } from "./components/CartDrawerContent";
+import { CartDrawerEmpty } from "./components/CartDrawerEmpty";
+import { CartDrawerSkeleton } from "./components/CartDrawerSkeleton";
 import { useCartButton } from "./useCartButton";
 
 export function CartButton() {
@@ -26,7 +29,18 @@ export function CartButton() {
         <BasketIcon weight="fill" />
         {formatPrice(state.totalPrice)}
       </DrawerTrigger>
-      <CartDrawer cart={state.cart} onCheckout={functions.onCheckout} />
+      <DrawerContent>
+        <LoaderGate isLoading={state.isLoading} loader={<CartDrawerSkeleton />}>
+          {state.cart && !state.isEmpty ? (
+            <CartDrawerContent
+              cart={state.cart}
+              onCheckout={functions.onCheckout}
+            />
+          ) : (
+            <CartDrawerEmpty />
+          )}
+        </LoaderGate>
+      </DrawerContent>
     </Drawer>
   );
 }

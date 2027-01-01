@@ -45,6 +45,7 @@ export function useCheckoutForm() {
   return {
     state: {
       cart,
+      isLoading: cart === undefined,
       isEmpty: cart?.items.length === 0,
       orderDate: cart ? formatOrderDate(cartUpdatedAt) : undefined,
       canSubmit:

@@ -1,4 +1,5 @@
 import type { OrderResponse } from "@dino-pizza/types";
+import type { ReactElement } from "react";
 
 import { formatOrderNumber } from "@/shared/lib/formatOrderNumber";
 import { formatPrice } from "@/shared/lib/formatPrice";
@@ -14,21 +15,17 @@ import {
 
 import { useCancelOrder } from "../useCancelOrder";
 
-export function CancelOrderDialog({ order }: { order: OrderResponse }) {
+type CancelOrderDialogProps = {
+  order: OrderResponse;
+  children: ReactElement;
+};
+
+export function CancelOrderDialog({ order, children }: CancelOrderDialogProps) {
   const { state, functions } = useCancelOrder(order.id);
 
   return (
     <Dialog open={state.open} onOpenChange={functions.changeOpen}>
-      <DialogTrigger
-        render={
-          <Button
-            variant="secondary"
-            className="h-auto min-h-12 px-2 font-semibold whitespace-normal sm:px-6"
-          />
-        }
-      >
-        Отменить заказ
-      </DialogTrigger>
+      <DialogTrigger render={children} />
       <DialogContent showCloseButton={false} className="rounded-3xl p-6">
         <DialogTitle className="text-xl font-bold">
           Отменить заказ №{formatOrderNumber(order.id)}?

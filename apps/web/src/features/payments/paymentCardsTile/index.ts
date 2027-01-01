@@ -1,1 +1,0 @@
-export { PaymentCardsTile } from "./PaymentCardsTile";

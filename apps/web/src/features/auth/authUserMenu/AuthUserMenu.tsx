@@ -6,13 +6,14 @@ import { ROUTES } from "@/shared/config/routes.config";
 import { buttonVariants } from "@/shared/ui/button";
 
 import { AuthUserAvatar } from "./components/AuthUserAvatar";
+import { AuthUserMenuSkeleton } from "./components/AuthUserMenuSkeleton";
 import { useAuthUserMenu } from "./useAuthUserMenu";
 
 export function AuthUserMenu() {
   const { state } = useAuthUserMenu();
 
   if (state.user === undefined) {
-    return <div aria-hidden className="h-8 w-20" />;
+    return <AuthUserMenuSkeleton />;
   }
 
   if (state.user === null) {
