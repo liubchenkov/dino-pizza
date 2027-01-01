@@ -8,9 +8,9 @@ import type {
 export const USER: UserResponse = {
   id: "design-user",
   email: "dino@example.com",
-  firstname: "Дино",
-  middlename: null,
-  lastname: null,
+  firstName: "Дино",
+  middleName: null,
+  lastName: null,
   phone: "+48512345678",
   city: "Warszawa",
   avatarUrl: null,

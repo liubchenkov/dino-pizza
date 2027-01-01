@@ -12,8 +12,8 @@ import { UsersService } from "@/modules/users/users.service.js";
 import type { RefreshedTokens, SessionMeta } from "./auth.types.js";
 import { LoginDto } from "./dto/login.dto.js";
 import { RegisterDto } from "./dto/register.dto.js";
-import { JwtStrategy } from "./jwt/jwt.strategy.js";
 import { PasswordService } from "./password/password.service.js";
+import { AuthSessionService } from "./sessions/auth-session.service.js";
 
 @Injectable()
 export class AuthService {
@@ -22,7 +22,7 @@ export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly passwordService: PasswordService,
-    private readonly jwtStrategy: JwtStrategy,
+    private readonly authSessionService: AuthSessionService,
     private readonly em: EntityManager,
   ) {}
 
@@ -48,7 +48,7 @@ export class AuthService {
     const createdUser = await this.usersService.create({
       email: dto.email,
       passwordHash,
-      firstname: dto.firstname,
+      firstName: dto.firstName,
     });
 
     this.logger.log({ userId: createdUser.id }, "User registered");
@@ -80,7 +80,7 @@ export class AuthService {
       throw new UnauthorizedException("Email or password is wrong");
     }
 
-    const tokens = await this.jwtStrategy.createSession(user.id, meta);
+    const tokens = await this.authSessionService.createSession(user.id, meta);
 
     this.logger.log({ userId: user.id }, "User logged in");
 
@@ -92,12 +92,12 @@ export class AuthService {
     meta: SessionMeta,
   ): Promise<RefreshedTokens | null> {
     return this.em.transactional(() =>
-      this.jwtStrategy.refresh(refreshToken, meta),
+      this.authSessionService.refresh(refreshToken, meta),
     );
   }
 
   async logout(sessionId: string) {
-    await this.jwtStrategy.revoke(sessionId);
+    await this.authSessionService.revoke(sessionId);
 
     this.logger.log({ sessionId }, "User logged out");
   }

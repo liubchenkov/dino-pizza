@@ -11,7 +11,7 @@ import { configureApp } from "@/app.setup.js";
 import { AuthSession } from "@/modules/auth/sessions/auth-session.entity.js";
 
 const credentials = { email: "alice@mail.com", password: "password123" };
-const registration = { ...credentials, firstname: "Alice" };
+const registration = { ...credentials, firstName: "Alice" };
 
 const cookieOf = (res: request.Response, name: string): string | undefined => {
   const header = res.headers["set-cookie"] as unknown as string[] | undefined;
@@ -104,9 +104,9 @@ describe("Auth (e2e)", () => {
       expect(res.body).toStrictEqual({
         id: expect.any(String),
         email: "alice@mail.com",
-        firstname: "Alice",
-        middlename: null,
-        lastname: null,
+        firstName: "Alice",
+        middleName: null,
+        lastName: null,
         phone: null,
         city: null,
         avatarUrl: null,
@@ -253,9 +253,9 @@ describe("Auth (e2e)", () => {
       expect(res.body).toStrictEqual({
         id: expect.any(String),
         email: "alice@mail.com",
-        firstname: "Alice",
-        middlename: null,
-        lastname: null,
+        firstName: "Alice",
+        middleName: null,
+        lastName: null,
         phone: null,
         city: null,
         avatarUrl: null,

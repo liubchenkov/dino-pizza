@@ -7,7 +7,7 @@ import { headingVariants } from "@/shared/ui/heading";
 import { Text } from "@/shared/ui/text";
 
 const bentoTileVariants = cva(
-  "@container flex size-full min-h-28 min-w-0 rounded-3xl bg-secondary p-3 text-left text-foreground sm:p-4 dark:bg-card",
+  "@container flex size-full min-h-28 min-w-0 rounded-4xl bg-secondary p-4 text-left text-foreground sm:p-6 dark:bg-card",
   {
     variants: {
       interactive: {
@@ -35,20 +35,20 @@ function BentoTileContent({
   footer,
 }: BentoTileContentProps) {
   return (
-    <span className="flex w-full min-w-0 flex-col items-start justify-between gap-2 @[12rem]:flex-row-reverse @[12rem]:items-center">
+    <span className="flex min-h-44 w-full min-w-0 flex-col items-start gap-4 sm:min-h-60">
       <Image
         src={illustration}
         alt=""
         unoptimized
-        className="h-11 w-auto shrink-0 object-contain @[12rem]:h-20 @[12rem]:w-1/3 @[12rem]:max-w-28"
+        className="h-14 w-auto shrink-0 object-contain sm:h-24"
       />
-      <span className="flex w-full min-w-0 flex-col items-start justify-between gap-2 @[12rem]:self-stretch">
-        <span className="flex w-full min-w-0 flex-col gap-0.5 wrap-anywhere">
+      <span className="flex w-full min-w-0 flex-1 flex-col items-start justify-between gap-4">
+        <span className="flex w-full min-w-0 flex-col gap-1 wrap-break-word">
           <span
             className={headingVariants({
-              size: 6,
+              size: 5,
               weight: "bold",
-              className: "leading-5 text-balance",
+              className: "leading-6 text-balance sm:text-2xl sm:leading-7",
             })}
           >
             {title}
@@ -75,7 +75,7 @@ function BentoTileBadge({ className, ...props }: ComponentProps<"span">) {
     <span
       data-slot="bento-tile-badge"
       className={cn(
-        "max-w-full rounded-full bg-card-button px-2.5 py-1 text-sm font-semibold text-foreground tabular-nums @max-[7.5rem]:px-2 @max-[7.5rem]:text-xs @[15rem]:px-3 dark:bg-accent",
+        "max-w-full rounded-full bg-card-button px-3 py-1.5 text-sm font-semibold text-foreground tabular-nums sm:px-4 sm:py-2 dark:bg-accent",
         className,
       )}
       {...props}

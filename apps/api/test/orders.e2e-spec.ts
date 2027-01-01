@@ -1,3 +1,4 @@
+import type { OrderStatus } from "@dino-pizza/types";
 import { MikroORM } from "@mikro-orm/postgresql";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -8,6 +9,7 @@ import type { App } from "supertest/types.js";
 import { AppModule } from "@/app.module.js";
 import { configureApp } from "@/app.setup.js";
 import { Order } from "@/modules/orders/entities/order.entity.js";
+import { OrdersService } from "@/modules/orders/orders.service.js";
 import { ProductVariant } from "@/modules/products/entities/product-variant.entity.js";
 import { Product } from "@/modules/products/entities/product.entity.js";
 
@@ -22,6 +24,7 @@ describe("Orders (e2e)", () => {
   let paymentIntentCount = 0;
 
   const stripe = {
+    webhooks: { constructEvent: vi.fn() },
     customers: {
       create: vi.fn(async () => ({ id: "cus_test" })),
     },
@@ -68,7 +71,7 @@ describe("Orders (e2e)", () => {
     const credentials = { email, password: "password123" };
     await http()
       .post("/api/auth/register")
-      .send({ ...credentials, firstname: "Alice" })
+      .send({ ...credentials, firstName: "Alice" })
       .expect(201);
     const res = await http()
       .post("/api/auth/login")
@@ -258,7 +261,7 @@ describe("Orders (e2e)", () => {
       });
     });
 
-    it("leaves the cart as it is (it is cleared after payment)", async () => {
+    it("empties the cart", async () => {
       const cookie = await loggedIn();
       await addToCart(
         cookie,
@@ -268,7 +271,45 @@ describe("Orders (e2e)", () => {
       await placeOrder(cookie).expect(201);
 
       const cart = await http().get("/api/cart").set("Cookie", cookie);
+      expect(cart.body.items).toStrictEqual([]);
+    });
+
+    it("keeps the cart when Stripe fails to create the payment intent", async () => {
+      const cookie = await loggedIn();
+      await addToCart(
+        cookie,
+        (await seedProduct("Margherita", 1999)).variantId,
+      );
+      stripe.paymentIntents.create.mockRejectedValueOnce(
+        new Error("Stripe is down"),
+      );
+
+      await placeOrder(cookie).expect(500);
+
+      const cart = await http().get("/api/cart").set("Cookie", cookie);
       expect(cart.body.items).toHaveLength(1);
+      const orders = await http().get("/api/orders").set("Cookie", cookie);
+      expect(orders.body).toStrictEqual([]);
+    });
+
+    it("keeps items added while the payment intent is being created", async () => {
+      const cookie = await loggedIn();
+      const ordered = await seedProduct("Margherita", 1999);
+      const extra = await seedProduct("Cheese", 2099);
+      await addToCart(cookie, ordered.variantId);
+      stripe.paymentIntents.create.mockImplementationOnce(async () => {
+        await addToCart(cookie, ordered.variantId);
+        await addToCart(cookie, extra.variantId);
+        return { id: "pi_slow", client_secret: "pi_slow_secret" };
+      });
+
+      await placeOrder(cookie).expect(201);
+
+      const cart = await http().get("/api/cart").set("Cookie", cookie);
+      expect(cart.body.items).toEqual([
+        expect.objectContaining({ name: "Margherita", quantity: 1 }),
+        expect.objectContaining({ name: "Cheese", quantity: 1 }),
+      ]);
     });
 
     it("returns 400 for an empty cart", async () => {
@@ -321,11 +362,108 @@ describe("Orders (e2e)", () => {
     });
   });
 
+  describe("POST /api/payments/webhook", () => {
+    it("marks the order as paid and keeps items added after checkout", async () => {
+      const cookie = await loggedIn();
+      const { variantId } = await seedProduct("Margherita", 1999);
+      await addToCart(cookie, variantId);
+      const placed = await placeOrder(cookie).expect(201);
+      const orderId = placed.body.orderId;
+      const order = await orm.em.fork().findOneOrFail(Order, orderId);
+
+      await addToCart(cookie, variantId);
+
+      stripe.webhooks.constructEvent.mockReturnValue({
+        type: "payment_intent.succeeded",
+        data: {
+          object: { id: order.stripePaymentIntentId, metadata: { orderId } },
+        },
+      });
+      const confirm = () =>
+        http()
+          .post("/api/payments/webhook")
+          .set("stripe-signature", "test")
+          .send({})
+          .expect(200);
+      await confirm();
+      await confirm();
+
+      const cart = await http()
+        .get("/api/cart")
+        .set("Cookie", cookie)
+        .expect(200);
+      expect(cart.body.totalQuantity).toBe(1);
+      const updated = await orm.em.fork().findOneOrFail(Order, orderId);
+      expect(updated.status).toBe("preparing");
+      expect(updated.paidAt).toBeInstanceOf(Date);
+    });
+  });
+
+  describe("delivery progress", () => {
+    const now = new Date("2026-12-30T12:00:00.000Z");
+
+    const orderPaidMinutesAgo = async (
+      status: OrderStatus,
+      minutes: number,
+    ): Promise<string> => {
+      const cookie = await loggedIn();
+      const { variantId } = await seedProduct("Margherita", 1999);
+      await addToCart(cookie, variantId);
+      const placed = await placeOrder(cookie).expect(201);
+      const orderId: string = placed.body.orderId;
+      await orm.em
+        .fork()
+        .nativeUpdate(
+          Order,
+          { id: orderId },
+          { status, paidAt: new Date(now.getTime() - minutes * 60_000) },
+        );
+
+      return orderId;
+    };
+
+    const statusAfterAdvance = async (
+      orderId: string,
+    ): Promise<OrderStatus> => {
+      await app.get(OrdersService).advanceDeliveries(now);
+      const order = await orm.em.fork().findOneOrFail(Order, orderId);
+
+      return order.status;
+    };
+
+    it.each([
+      ["preparing", 4, "preparing"],
+      ["preparing", 5, "delivering"],
+      ["delivering", 9, "delivering"],
+      ["delivering", 10, "delivered"],
+      ["pending_payment", 20, "pending_payment"],
+      ["payment_failed", 20, "payment_failed"],
+      ["cancelled", 20, "cancelled"],
+      ["delivered", 20, "delivered"],
+    ] as const)(
+      "moves a %s order paid %i minutes ago to %s",
+      async (status, minutes, expected) => {
+        const orderId = await orderPaidMinutesAgo(status, minutes);
+
+        await expect(statusAfterAdvance(orderId)).resolves.toBe(expected);
+      },
+    );
+
+    it("moves an overdue order one status per run", async () => {
+      const orderId = await orderPaidMinutesAgo("preparing", 20);
+
+      await expect(statusAfterAdvance(orderId)).resolves.toBe("delivering");
+      await expect(statusAfterAdvance(orderId)).resolves.toBe("delivered");
+    });
+  });
+
   describe("GET /api/orders", () => {
     it("returns the user's orders, newest first", async () => {
       const alice = await loggedIn("alice@mail.com");
-      await addToCart(alice, (await seedProduct("Margherita", 1999)).variantId);
+      const { variantId } = await seedProduct("Margherita", 1999);
+      await addToCart(alice, variantId);
       const older = await placeOrder(alice).expect(201);
+      await addToCart(alice, variantId);
       const newer = await placeOrder(alice).expect(201);
 
       const em = orm.em.fork();
@@ -471,7 +609,7 @@ describe("Orders (e2e)", () => {
       const orderId = await placedOrderOf(cookie);
       await orm.em
         .fork()
-        .nativeUpdate(Order, { id: orderId }, { status: "paid" });
+        .nativeUpdate(Order, { id: orderId }, { status: "preparing" });
 
       await getPayment(cookie, orderId).expect(409);
       expect(stripe.paymentIntents.retrieve).not.toHaveBeenCalled();

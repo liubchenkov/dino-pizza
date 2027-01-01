@@ -6,5 +6,5 @@ export interface LoginRequest {
 
 /** POST /api/auth/register */
 export interface RegisterRequest extends LoginRequest {
-  firstname: string;
+  firstName: string;
 }

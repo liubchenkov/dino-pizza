@@ -11,13 +11,13 @@ export class UserResponseDto implements UserResponse {
   email!: string;
 
   @Expose()
-  firstname!: string;
+  firstName!: string;
 
   @Expose()
-  middlename!: string | null;
+  middleName!: string | null;
 
   @Expose()
-  lastname!: string | null;
+  lastName!: string | null;
 
   @Expose()
   phone!: string | null;

@@ -16,10 +16,7 @@ export function usePaymentForm({ orderId }: UsePaymentFormParams) {
   const isOrderAwaitingPayment =
     status === "pending_payment" || status === "payment_failed";
   const isOrderPaid =
-    status === "paid" ||
-    status === "preparing" ||
-    status === "delivering" ||
-    status === "delivered";
+    status === "preparing" || status === "delivering" || status === "delivered";
   const orderPaymentQuery = useQuery({
     ...PAYMENT_QUERIES.orderPayment(orderId),
     enabled: isOrderAwaitingPayment,

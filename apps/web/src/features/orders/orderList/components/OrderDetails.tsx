@@ -1,14 +1,14 @@
 import type { OrderResponse } from "@dino-pizza/types";
-import type { Route } from "next";
-import Link from "next/link";
 
-import { ROUTES } from "@/shared/config/routes.config";
 import { formatDeliveryAddress } from "@/shared/lib/formatDeliveryAddress";
 import { formatPrice } from "@/shared/lib/formatPrice";
-import { buttonVariants } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button";
 
+import { canCancelOrder } from "../../helpers/canCancelOrder";
+import { canPayOrder } from "../../helpers/canPayOrder";
 import { CancelOrderDialog } from "./CancelOrderDialog";
 import { OrderItem } from "./OrderItem";
+import { OrderPayLink } from "./OrderPayLink";
 
 const ORDER_DATE = new Intl.DateTimeFormat("ru-RU", {
   day: "numeric",
@@ -20,10 +20,6 @@ const ORDER_DATE = new Intl.DateTimeFormat("ru-RU", {
 });
 
 export function OrderDetails({ order }: { order: OrderResponse }) {
-  const canPay =
-    order.status === "pending_payment" || order.status === "payment_failed";
-  const canCancel = canPay || order.status === "preparing";
-
   return (
     <div className="flex flex-col gap-6 pt-2 sm:gap-7">
       <div className="flex flex-col gap-1 text-sm wrap-anywhere">
@@ -54,26 +50,21 @@ export function OrderDetails({ order }: { order: OrderResponse }) {
             Бесплатная доставка
           </p>
         </div>
-        {canCancel && (
+        {canCancelOrder(order) && (
           <div
             role="group"
             aria-label="Действия с заказом"
             className="grid auto-cols-fr grid-flow-col gap-2 sm:ml-auto sm:auto-cols-auto sm:gap-3"
           >
-            <CancelOrderDialog order={order} />
-            {canPay && (
-              <Link
-                href={`${ROUTES.checkout}/${order.id}` as Route}
-                className={buttonVariants({
-                  className:
-                    "h-auto min-h-12 px-2 text-center font-semibold whitespace-normal sm:min-w-36 sm:px-7",
-                })}
+            <CancelOrderDialog order={order}>
+              <Button
+                variant="secondary"
+                className="h-auto min-h-12 px-2 font-semibold whitespace-normal sm:px-6"
               >
-                {order.status === "payment_failed"
-                  ? "Повторить оплату"
-                  : "Оплатить"}
-              </Link>
-            )}
+                Отменить заказ
+              </Button>
+            </CancelOrderDialog>
+            {canPayOrder(order) && <OrderPayLink order={order} />}
           </div>
         )}
       </div>

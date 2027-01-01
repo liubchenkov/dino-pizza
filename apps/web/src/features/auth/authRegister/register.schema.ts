@@ -1,14 +1,14 @@
 import { z } from "zod";
 
 import {
-  firstnameField,
+  firstNameField,
   emailField,
   PASSWORD_MIN_LENGTH,
   passwordField,
 } from "../fields.schema";
 
 export const registerSchema = z.object({
-  firstname: firstnameField,
+  firstName: firstNameField,
   email: emailField,
   password: passwordField.min(
     PASSWORD_MIN_LENGTH,

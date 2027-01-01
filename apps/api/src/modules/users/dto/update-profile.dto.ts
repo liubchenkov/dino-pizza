@@ -17,7 +17,7 @@ export class UpdateProfileDto implements UpdateProfileRequest {
   @IsString()
   @IsNotEmpty()
   @MaxLength(128)
-  firstname!: string;
+  firstName!: string;
 
   @Trim()
   @IsEmail()

@@ -50,7 +50,7 @@ describe("Users (e2e)", () => {
     const credentials = { email, password: "password123" };
     await http()
       .post("/api/auth/register")
-      .send({ ...credentials, firstname: "Alice" })
+      .send({ ...credentials, firstName: "Alice" })
       .expect(201);
     const res = await http()
       .post("/api/auth/login")
@@ -69,7 +69,7 @@ describe("Users (e2e)", () => {
 
   describe("PUT /api/users/me/profile", () => {
     const profile = {
-      firstname: "Bob",
+      firstName: "Bob",
       email: "bob@mail.com",
       phone: "+7 913 123 45 67",
     };
@@ -78,7 +78,7 @@ describe("Users (e2e)", () => {
       const cookie = await loggedIn();
 
       const res = await updateProfile(cookie, {
-        firstname: " Bob ",
+        firstName: " Bob ",
         email: " Bob@Mail.com ",
         phone: " +7 913 123 45 67 ",
       }).expect(200);
@@ -86,9 +86,9 @@ describe("Users (e2e)", () => {
       expect(res.body).toStrictEqual({
         id: expect.any(String),
         email: "bob@mail.com",
-        firstname: "Bob",
-        middlename: null,
-        lastname: null,
+        firstName: "Bob",
+        middleName: null,
+        lastName: null,
         phone: "+7 913 123 45 67",
         city: null,
         avatarUrl: null,
@@ -117,7 +117,7 @@ describe("Users (e2e)", () => {
       await updateProfile(cookie, profile).expect(200);
 
       const res = await updateProfile(cookie, {
-        firstname: "Bob",
+        firstName: "Bob",
         email: "bob@mail.com",
       }).expect(200);
 
@@ -138,14 +138,14 @@ describe("Users (e2e)", () => {
       const cookie = await loggedIn();
       const invalidBodies = [
         {},
-        { ...profile, firstname: "  " },
-        { ...profile, firstname: "x".repeat(129) },
+        { ...profile, firstName: "  " },
+        { ...profile, firstName: "x".repeat(129) },
         { ...profile, email: "not-an-email" },
         { ...profile, email: undefined },
         { ...profile, phone: "" },
         { ...profile, phone: "call me" },
         { ...profile, phone: "+7 913 123 45 67 89 00 11" },
-        { ...profile, lastname: "Smith" },
+        { ...profile, lastName: "Smith" },
       ];
 
       for (const body of invalidBodies) {
@@ -154,7 +154,7 @@ describe("Users (e2e)", () => {
 
       const me = await http().get("/api/auth/me").set("Cookie", cookie);
       expect(me.body).toMatchObject({
-        firstname: "Alice",
+        firstName: "Alice",
         email: "alice@mail.com",
         phone: null,
       });
@@ -174,9 +174,9 @@ describe("Users (e2e)", () => {
       expect(res.body).toStrictEqual({
         id: expect.any(String),
         email: "alice@mail.com",
-        firstname: "Alice",
-        middlename: null,
-        lastname: null,
+        firstName: "Alice",
+        middleName: null,
+        lastName: null,
         phone: null,
         city: null,
         avatarUrl: null,

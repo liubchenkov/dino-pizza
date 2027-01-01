@@ -23,6 +23,8 @@ export function useCartButton() {
   return {
     state: {
       cart,
+      isLoading: state.isLoading,
+      isEmpty: cart?.items.length === 0,
       open,
       totalPrice: cart?.totalPrice ?? 0,
     },

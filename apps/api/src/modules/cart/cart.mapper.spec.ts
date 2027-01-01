@@ -26,7 +26,7 @@ describe("CartMapper", () => {
 
   function makeItem(): CartItemWithProduct {
     const em = orm.em.fork();
-    const user = em.create(User, { firstname: "Alice", email: "a@mail.com" });
+    const user = em.create(User, { firstName: "Alice", email: "a@mail.com" });
     const product = em.create(Product, {
       category: "pizza",
       name: "Margherita",

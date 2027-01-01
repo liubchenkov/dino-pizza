@@ -11,13 +11,13 @@ export class ProductsController {
 
   @Public()
   @Get()
-  findAll() {
-    return this.productsService.findAll();
+  getProducts() {
+    return this.productsService.getProducts();
   }
 
   @Public()
   @Get(":id")
-  findOne(@Param() params: ProductParamsDto) {
-    return this.productsService.findOne(params.id);
+  getProduct(@Param() params: ProductParamsDto) {
+    return this.productsService.getProduct(params.id);
   }
 }

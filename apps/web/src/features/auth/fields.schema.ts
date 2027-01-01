@@ -11,7 +11,7 @@ export const emailField = z
   .min(1, "Введите email")
   .pipe(z.email("Некорректный email"));
 
-export const firstnameField = z
+export const firstNameField = z
   .string()
   .trim()
   .min(1, "Введите имя")

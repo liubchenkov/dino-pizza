@@ -15,7 +15,17 @@ interface UsePaymentSuccessParams {
 }
 
 export function usePaymentSuccess({ orderId }: UsePaymentSuccessParams) {
-  const orderQuery = useQuery(PAYMENT_QUERIES.order(orderId));
+  const orderQuery = useQuery({
+    ...PAYMENT_QUERIES.order(orderId),
+    refetchInterval: ({ state }) => {
+      const status = state.data?.status;
+      const awaitingConfirmation =
+        status === "pending_payment" || status === "payment_failed";
+      return awaitingConfirmation && state.dataUpdateCount < 10 && !state.error
+        ? 1500
+        : false;
+    },
+  });
   const order = orderQuery.data;
 
   return {

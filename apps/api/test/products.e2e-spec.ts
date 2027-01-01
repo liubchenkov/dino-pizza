@@ -148,6 +148,17 @@ describe("Products (e2e)", () => {
       });
     });
 
+    it("leaves out the variants of other products", async () => {
+      const id = await seedProduct("Margherita", [1999]);
+      await seedProduct("Pepperoni", [999]);
+
+      const res = await http().get(`/api/products/${id}`).expect(200);
+
+      expect(
+        res.body.variants.map((variant: { price: number }) => variant.price),
+      ).toEqual([1999]);
+    });
+
     it("returns 404 for an unknown product", async () => {
       await http()
         .get("/api/products/0190a000-0000-7000-8000-000000000000")

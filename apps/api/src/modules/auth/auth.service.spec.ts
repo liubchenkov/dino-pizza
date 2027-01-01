@@ -10,8 +10,8 @@ import { AuthService } from "./auth.service.js";
 import type { SessionMeta } from "./auth.types.js";
 import type { LoginDto } from "./dto/login.dto.js";
 import type { RegisterDto } from "./dto/register.dto.js";
-import type { JwtStrategy } from "./jwt/jwt.strategy.js";
 import type { PasswordService } from "./password/password.service.js";
+import type { AuthSessionService } from "./sessions/auth-session.service.js";
 
 describe("AuthService", () => {
   const findByEmail = vi.fn();
@@ -33,7 +33,7 @@ describe("AuthService", () => {
       create,
     } as unknown as UsersService,
     { hash, verify } as unknown as PasswordService,
-    { createSession, revoke, refresh } as unknown as JwtStrategy,
+    { createSession, revoke, refresh } as unknown as AuthSessionService,
     { transactional } as unknown as EntityManager,
   );
 
@@ -42,7 +42,7 @@ describe("AuthService", () => {
   const dto: RegisterDto = {
     email: "vlad@mail.com",
     password: "supersecret",
-    firstname: "Vlad",
+    firstName: "Vlad",
   };
 
   beforeEach(() => {
@@ -88,7 +88,7 @@ describe("AuthService", () => {
       expect(create).toHaveBeenCalledWith({
         email: dto.email,
         passwordHash: "hashed-password",
-        firstname: dto.firstname,
+        firstName: dto.firstName,
       });
     });
 

@@ -44,7 +44,7 @@ describe("Cart (e2e)", () => {
     const credentials = { email, password: "password123" };
     await http()
       .post("/api/auth/register")
-      .send({ ...credentials, firstname: "Alice" })
+      .send({ ...credentials, firstName: "Alice" })
       .expect(201);
     const res = await http()
       .post("/api/auth/login")

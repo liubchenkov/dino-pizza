@@ -49,6 +49,18 @@ function render(orders: OrderResponse[], detailsOnly = false) {
 }
 
 describe("OrderList", () => {
+  it("shows a skeleton instead of the empty state while orders load", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client: new QueryClient() },
+        createElement(OrderList),
+      ),
+    );
+    expect(html).toContain('aria-label="Загружаем заказы"');
+    expect(html).not.toContain("Здесь появятся ваши заказы");
+  });
+
   it("shows active items and totals, keeping completed orders collapsed", () => {
     const html = render([order("delivered"), order("pending_payment")]);
     expect(html).toContain("Pizza pending_payment");
@@ -110,7 +122,7 @@ describe("OrderList", () => {
     expect(html).not.toContain("/checkout/");
   });
 
-  it.each(["delivering", "delivered", "cancelled", "paid"] as const)(
+  it.each(["delivering", "delivered", "cancelled"] as const)(
     "hides both actions for %s",
     (status) => {
       const html = render([order(status)], true);

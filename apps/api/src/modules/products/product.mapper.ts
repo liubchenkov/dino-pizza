@@ -4,7 +4,7 @@ import { plainToInstance } from "class-transformer";
 import { ProductDetailsResponseDto } from "./dto/product-details-response.dto.js";
 import { ProductResponseDto } from "./dto/product-response.dto.js";
 import type { Product } from "./entities/product.entity.js";
-import type { ProductVariantRow } from "./products.types.js";
+import type { ProductVariantOption } from "./product-variant.repository.js";
 
 export class ProductMapper {
   static toResponse(product: Product): ProductResponseDto {
@@ -21,11 +21,11 @@ export class ProductMapper {
 
   static toDetailsResponse(
     product: Product,
-    variants: ProductVariantRow[],
+    variants: ProductVariantOption[],
   ): ProductDetailsResponseDto {
     return plainToInstance(
       ProductDetailsResponseDto,
-      { ...serialize(product), variants },
+      { ...serialize(product), variants: serialize(variants) },
       { excludeExtraneousValues: true },
     );
   }

@@ -16,6 +16,6 @@ export function useCart() {
   return {
     cart: cartQuery.data,
     cartUpdatedAt: cartQuery.dataUpdatedAt,
-    state: { isGuest: user === null },
+    state: { isGuest: user === null, isLoading: cartQuery.isPending },
   };
 }

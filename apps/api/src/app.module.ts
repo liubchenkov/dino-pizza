@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
+import { ScheduleModule } from "@nestjs/schedule";
 import { TerminusModule } from "@nestjs/terminus";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
@@ -36,6 +37,13 @@ import { AppService } from "./app.service.js";
         throttlers: [{ ttl: 60_000, limit: 30 }],
         errorMessage: "Too many requests, try again later",
         skipIf: () => config.get("NODE_ENV", { infer: true }) === NodeEnv.Test,
+      }),
+    }),
+    ScheduleModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<EnvironmentVariables, true>) => ({
+        cronJobs: config.get("NODE_ENV", { infer: true }) !== NodeEnv.Test,
       }),
     }),
     DatabaseModule,

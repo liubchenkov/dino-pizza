@@ -1,7 +1,5 @@
 "use client";
 
-import { SignOutIcon } from "@phosphor-icons/react/ssr";
-
 import { Button } from "@/shared/ui/button";
 
 import { useLogout } from "../hooks/useLogout";
@@ -11,12 +9,11 @@ export function AuthLogoutButton() {
 
   return (
     <Button
-      variant="ghost"
+      variant="destructive"
       pending={state.pending}
       onClick={functions.logout}
-      className="text-muted-foreground hover:text-destructive"
+      className="max-md:h-13 max-md:w-full max-md:px-6"
     >
-      <SignOutIcon weight="fill" />
       Выйти
     </Button>
   );

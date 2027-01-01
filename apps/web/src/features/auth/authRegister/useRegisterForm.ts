@@ -24,7 +24,7 @@ export const useRegisterForm = () => {
 
   const registerForm = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { firstname: "", email: "", password: "" },
+    defaultValues: { firstName: "", email: "", password: "" },
   });
 
   const registerMutation = useMutation({

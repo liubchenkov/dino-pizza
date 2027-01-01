@@ -18,8 +18,8 @@ import { v7 as uuidv7 } from "uuid";
 
 import { User } from "@/modules/users/user.entity.js";
 
-import { OrderRepository } from "../order.repository.js";
 import { ORDER_STATUSES } from "../orders.constants.js";
+import { OrderRepository } from "../orders.repository.js";
 import { DeliveryAddress } from "./delivery-address.embeddable.js";
 import { OrderItem } from "./order-item.entity.js";
 

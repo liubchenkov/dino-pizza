@@ -13,8 +13,8 @@ import type { PaymentCustomerRepository } from "./payment-customer.repository.js
 import { PaymentsService } from "./payments.service.js";
 
 describe("PaymentsService", () => {
-  const findOneByUser = vi.fn();
-  const findOneByUserOrFail = vi.fn();
+  const findByUserId = vi.fn();
+  const findByUserIdOrFail = vi.fn();
   const insertIfNotExists = vi.fn();
   const createCustomer = vi.fn();
   const listPaymentMethods = vi.fn();
@@ -26,8 +26,8 @@ describe("PaymentsService", () => {
   const getOrThrow = vi.fn();
   const service = new PaymentsService(
     {
-      findOneByUser,
-      findOneByUserOrFail,
+      findByUserId,
+      findByUserIdOrFail,
       insertIfNotExists,
     } as unknown as PaymentCustomerRepository,
     {
@@ -52,21 +52,21 @@ describe("PaymentsService", () => {
 
   describe("getOrCreateCustomerId", () => {
     it("returns the stored customer without calling Stripe", async () => {
-      findOneByUser.mockResolvedValue({ stripeCustomerId: "cus_stored" });
+      findByUserId.mockResolvedValue({ stripeCustomerId: "cus_stored" });
 
       await expect(service.getOrCreateCustomerId("user-1")).resolves.toBe(
         "cus_stored",
       );
 
-      expect(findOneByUser).toHaveBeenCalledWith("user-1");
+      expect(findByUserId).toHaveBeenCalledWith("user-1");
       expect(createCustomer).not.toHaveBeenCalled();
       expect(insertIfNotExists).not.toHaveBeenCalled();
     });
 
     it("creates a Stripe customer with a per-user idempotency key and stores it", async () => {
-      findOneByUser.mockResolvedValue(null);
+      findByUserId.mockResolvedValue(null);
       createCustomer.mockResolvedValue({ id: "cus_new" });
-      findOneByUserOrFail.mockResolvedValue({ stripeCustomerId: "cus_new" });
+      findByUserIdOrFail.mockResolvedValue({ stripeCustomerId: "cus_new" });
 
       await expect(service.getOrCreateCustomerId("user-1")).resolves.toBe(
         "cus_new",
@@ -80,15 +80,15 @@ describe("PaymentsService", () => {
     });
 
     it("returns the row stored by a parallel request that won the insert", async () => {
-      findOneByUser.mockResolvedValue(null);
+      findByUserId.mockResolvedValue(null);
       createCustomer.mockResolvedValue({ id: "cus_lost" });
-      findOneByUserOrFail.mockResolvedValue({ stripeCustomerId: "cus_won" });
+      findByUserIdOrFail.mockResolvedValue({ stripeCustomerId: "cus_won" });
 
       await expect(service.getOrCreateCustomerId("user-1")).resolves.toBe(
         "cus_won",
       );
 
-      expect(findOneByUserOrFail).toHaveBeenCalledWith("user-1");
+      expect(findByUserIdOrFail).toHaveBeenCalledWith("user-1");
     });
   });
 
@@ -101,7 +101,7 @@ describe("PaymentsService", () => {
     };
 
     beforeEach(() => {
-      findOneByUser.mockResolvedValue({ stripeCustomerId: "cus_stored" });
+      findByUserId.mockResolvedValue({ stripeCustomerId: "cus_stored" });
       createPaymentIntent.mockResolvedValue({
         id: "pi_1",
         client_secret: "pi_1_secret",
@@ -242,7 +242,7 @@ describe("PaymentsService", () => {
     });
 
     it("returns an empty list without calling Stripe for a user with no customer", async () => {
-      findOneByUser.mockResolvedValue(null);
+      findByUserId.mockResolvedValue(null);
 
       await expect(service.listSavedCards("user-1")).resolves.toStrictEqual([]);
 
@@ -251,7 +251,7 @@ describe("PaymentsService", () => {
     });
 
     it("lists the card payment methods of the user's customer", async () => {
-      findOneByUser.mockResolvedValue({ stripeCustomerId: "cus_stored" });
+      findByUserId.mockResolvedValue({ stripeCustomerId: "cus_stored" });
       listPaymentMethods.mockResolvedValue({ data: [card("pm_1", "fp_1")] });
 
       await expect(service.listSavedCards("user-1")).resolves.toStrictEqual([
@@ -264,7 +264,7 @@ describe("PaymentsService", () => {
         }),
       ]);
 
-      expect(findOneByUser).toHaveBeenCalledWith("user-1");
+      expect(findByUserId).toHaveBeenCalledWith("user-1");
       expect(listPaymentMethods).toHaveBeenCalledWith("cus_stored", {
         type: "card",
         limit: 100,
@@ -272,7 +272,7 @@ describe("PaymentsService", () => {
     });
 
     it("keeps only the newest payment method of the same card", async () => {
-      findOneByUser.mockResolvedValue({ stripeCustomerId: "cus_stored" });
+      findByUserId.mockResolvedValue({ stripeCustomerId: "cus_stored" });
       listPaymentMethods.mockResolvedValue({
         data: [
           card("pm_new", "fp_1"),
@@ -287,7 +287,7 @@ describe("PaymentsService", () => {
     });
 
     it("keeps cards without a fingerprint and drops payment methods without a card", async () => {
-      findOneByUser.mockResolvedValue({ stripeCustomerId: "cus_stored" });
+      findByUserId.mockResolvedValue({ stripeCustomerId: "cus_stored" });
       listPaymentMethods.mockResolvedValue({
         data: [
           card("pm_1", null),

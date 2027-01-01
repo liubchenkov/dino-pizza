@@ -17,9 +17,14 @@ import type { OrderPaymentResponseDto } from "./dto/order-payment-response.dto.j
 import type { OrderResponseDto } from "./dto/order-response.dto.js";
 import type { PlaceOrderResponseDto } from "./dto/place-order-response.dto.js";
 import type { PlaceOrderDto } from "./dto/place-order.dto.js";
-import { OrderMapper } from "./order.mapper.js";
-import { OrderRepository } from "./order.repository.js";
-import { ORDER_MIN_TOTAL_PRICE } from "./orders.constants.js";
+import { canCancelOrder } from "./helpers/canCancelOrder.helper.js";
+import {
+  ORDER_DELIVERY_TRANSITIONS,
+  ORDER_MIN_TOTAL_PRICE,
+  ORDER_UNPAID_STATUSES,
+} from "./orders.constants.js";
+import { OrderMapper } from "./orders.mapper.js";
+import { OrderRepository } from "./orders.repository.js";
 
 @Injectable()
 export class OrdersService {
@@ -45,6 +50,7 @@ export class OrdersService {
       const variant = cartItem.variant.getEntity();
 
       return {
+        cartItemId: cartItem.id,
         variant: cartItem.variant,
         name: variant.product.getEntity().name,
         size: variant.size,
@@ -89,7 +95,9 @@ export class OrdersService {
 
     order.stripePaymentIntentId = paymentIntent.paymentIntentId;
 
-    await this.orders.persist(order).flush();
+    await this.em.transactional(() =>
+      this.cartService.removePurchasedItems(userId, items),
+    );
 
     this.logger.log(
       { orderId: order.id, totalPrice, itemsCount: items.length },
@@ -100,16 +108,13 @@ export class OrdersService {
   }
 
   async getOrders(userId: string): Promise<OrderResponseDto[]> {
-    const orders = await this.orders.findAllWithItemsByUser(userId);
+    const orders = await this.orders.findAllForUser(userId);
 
     return OrderMapper.toResponseArray(orders);
   }
 
   async getOrder(userId: string, orderId: string): Promise<OrderResponseDto> {
-    const order = await this.orders.findOneWithItemsByIdAndUser(
-      orderId,
-      userId,
-    );
+    const order = await this.orders.findDetailsForUser(orderId, userId);
     if (!order) {
       throw new NotFoundException("Order not found");
     }
@@ -123,11 +128,7 @@ export class OrdersService {
       if (!order) throw new NotFoundException("Order not found");
       if (order.status === "cancelled") return;
 
-      if (
-        order.status !== "pending_payment" &&
-        order.status !== "payment_failed" &&
-        order.status !== "preparing"
-      ) {
+      if (!canCancelOrder(order.status)) {
         throw new ConflictException("Order can no longer be cancelled");
       }
       if (!order.stripePaymentIntentId) {
@@ -147,17 +148,14 @@ export class OrdersService {
     userId: string,
     orderId: string,
   ): Promise<OrderPaymentResponseDto> {
-    const order = await this.orders.findOneByIdAndUser(orderId, userId);
+    const order = await this.orders.findByIdForUser(orderId, userId);
     if (!order) {
       throw new NotFoundException("Order not found");
     }
     if (order.status === "cancelled") {
       throw new GoneException("Order is cancelled");
     }
-    if (
-      order.status !== "pending_payment" &&
-      order.status !== "payment_failed"
-    ) {
+    if (!ORDER_UNPAID_STATUSES.includes(order.status)) {
       throw new ConflictException("Order is already paid");
     }
     if (!order.stripePaymentIntentId) {
@@ -169,6 +167,24 @@ export class OrdersService {
     );
 
     return OrderMapper.toPaymentResponse(order, clientSecret);
+  }
+
+  async advanceDeliveries(now = new Date()): Promise<void> {
+    const deliveredCount = await this.orders.advanceDueDeliveries(
+      ORDER_DELIVERY_TRANSITIONS.delivered,
+      now,
+    );
+    const deliveringCount = await this.orders.advanceDueDeliveries(
+      ORDER_DELIVERY_TRANSITIONS.delivering,
+      now,
+    );
+
+    if (deliveredCount > 0 || deliveringCount > 0) {
+      this.logger.log(
+        { deliveredCount, deliveringCount },
+        "Deliveries advanced",
+      );
+    }
   }
 
   async handlePaymentWebhook(
@@ -192,17 +208,11 @@ export class OrdersService {
     switch (event.type) {
       case "payment_intent.succeeded": {
         const paymentIntent = event.data.object;
-        const userId = await this.em.transactional(async () => {
-          const paidUserId = await this.orders.markPaid(paymentIntent.id);
-          if (paidUserId) {
-            await this.cartService.clearCart(paidUserId);
-          }
-          return paidUserId;
-        });
-        if (userId) {
+        const order = await this.orders.confirmPayment(paymentIntent.id);
+        if (order) {
           this.logger.log(
             {
-              orderId: paymentIntent.metadata.orderId,
+              orderId: order.id,
               paymentIntentId: paymentIntent.id,
             },
             "Order paid",
@@ -212,7 +222,7 @@ export class OrdersService {
       }
       case "payment_intent.payment_failed": {
         const paymentIntent = event.data.object;
-        await this.orders.markFailed(paymentIntent.id);
+        await this.orders.markPaymentFailed(paymentIntent.id);
         this.logger.warn(
           {
             orderId: paymentIntent.metadata.orderId,

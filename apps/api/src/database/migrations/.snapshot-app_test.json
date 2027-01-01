@@ -410,6 +410,23 @@
       "name": "order_items",
       "schema": "public",
       "columns": {
+        "cart_item_id": {
+          "name": "cart_item_id",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
         "crust": {
           "name": "crust",
           "type": "varchar(255)",
@@ -830,8 +847,11 @@
           "collation": null,
           "enumItems": [
             "pending_payment",
-            "paid",
-            "payment_failed"
+            "payment_failed",
+            "preparing",
+            "delivering",
+            "delivered",
+            "cancelled"
           ],
           "mappedType": "enum"
         },
@@ -922,8 +942,8 @@
       "checks": [
         {
           "name": "orders_status_check",
-          "expression": "\"status\" in ('pending_payment', 'paid', 'payment_failed')",
-          "definition": "check (\"status\" in ('pending_payment', 'paid', 'payment_failed'))",
+          "expression": "\"status\" in ('pending_payment', 'payment_failed', 'preparing', 'delivering', 'delivered', 'cancelled')",
+          "definition": "check (\"status\" in ('pending_payment', 'payment_failed', 'preparing', 'delivering', 'delivered', 'cancelled'))",
           "columnName": "status"
         }
       ],
@@ -1174,6 +1194,40 @@
       "name": "product_variants",
       "schema": "public",
       "columns": {
+        "calories": {
+          "name": "calories",
+          "type": "double precision",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "double"
+        },
+        "carbohydrates": {
+          "name": "carbohydrates",
+          "type": "double precision",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "double"
+        },
         "crust": {
           "name": "crust",
           "type": "varchar(255)",
@@ -1207,6 +1261,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "uuid"
+        },
+        "img": {
+          "name": "img",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
         },
         "price": {
           "name": "price",
@@ -1242,6 +1313,23 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
+        "protein": {
+          "name": "protein",
+          "type": "double precision",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "double"
+        },
         "size": {
           "name": "size",
           "type": "varchar(255)",
@@ -1259,6 +1347,23 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "total_fat": {
+          "name": "total_fat",
+          "type": "double precision",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "double"
+        },
         "volume": {
           "name": "volume",
           "type": "double precision",
@@ -1275,6 +1380,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "double"
+        },
+        "weight": {
+          "name": "weight",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
         }
       },
       "indexes": [
@@ -1349,40 +1471,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "array"
-        },
-        "calories": {
-          "name": "calories",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "carbohydrates": {
-          "name": "carbohydrates",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
         },
         "category": {
           "name": "category",
@@ -1537,42 +1625,8 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "protein": {
-          "name": "protein",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
         "sodium": {
           "name": "sodium",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "total_fat": {
-          "name": "total_fat",
           "type": "varchar(255)",
           "unsigned": false,
           "autoincrement": false,

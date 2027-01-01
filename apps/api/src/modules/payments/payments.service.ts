@@ -12,7 +12,7 @@ import type { EnvironmentVariables } from "@/config/env.validation.js";
 
 import type { SavedCardResponseDto } from "./dto/saved-card-response.dto.js";
 import { PaymentCustomerRepository } from "./payment-customer.repository.js";
-import { PaymentsMapper } from "./payments.mapper.js";
+import { PaymentMapper } from "./payment.mapper.js";
 import type {
   CreatedPaymentIntent,
   CreatePaymentIntentParams,
@@ -30,7 +30,7 @@ export class PaymentsService {
   ) {}
 
   async getOrCreateCustomerId(userId: string): Promise<string> {
-    const existing = await this.customers.findOneByUser(userId);
+    const existing = await this.customers.findByUserId(userId);
     if (existing) {
       return existing.stripeCustomerId;
     }
@@ -41,7 +41,7 @@ export class PaymentsService {
     );
     await this.customers.insertIfNotExists(userId, created.id);
 
-    const stored = await this.customers.findOneByUserOrFail(userId);
+    const stored = await this.customers.findByUserIdOrFail(userId);
     return stored.stripeCustomerId;
   }
 
@@ -115,7 +115,7 @@ export class PaymentsService {
   }
 
   async listSavedCards(userId: string): Promise<SavedCardResponseDto[]> {
-    const customer = await this.customers.findOneByUser(userId);
+    const customer = await this.customers.findByUserId(userId);
     if (!customer) {
       return [];
     }
@@ -140,7 +140,7 @@ export class PaymentsService {
       },
     );
 
-    return PaymentsMapper.toSavedCardResponseArray(uniqueCards);
+    return PaymentMapper.toSavedCardResponseArray(uniqueCards);
   }
 
   constructWebhookEvent(

@@ -23,5 +23,5 @@ export class RegisterDto implements RegisterRequest {
   @IsString()
   @MaxLength(128)
   @IsNotEmpty()
-  firstname: string;
+  firstName: string;
 }
